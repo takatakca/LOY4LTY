@@ -1,7 +1,7 @@
 import { money, pick } from '@/lib/core/i18n';
 import { maskPhone } from '@/lib/core/phone';
 import type { PageCtx } from '@/lib/core/page';
-import { getSettings, recentLedger, stats } from '@/lib/domain/loyalty';
+import { getSettings, memberSegments, recentLedger, stats } from '@/lib/domain/loyalty';
 import { ApiForm } from './ApiForm';
 import { DeviceKeys } from './DeviceKeys';
 import { Badge, Card, Empty, Stat } from './ui';
@@ -31,6 +31,7 @@ export async function Panel({ ctx, section }: { ctx: PageCtx; section: string; q
       );
     }
     case 'rules': return <Rules ctx={ctx} />;
+    case 'segments': return <Segments ctx={ctx} />;
     case 'devices': return <DeviceKeys merchantId={merchantId!} lang={lang} kind="loyalty" title={pick(lang, 'Appareils (caisse, borne)', 'Devices (register, kiosk)')}
       hint={pick(lang, 'Une clé par appareil qui consulte ou échange des points (C4ISSE, T4CTILE).', 'One key per device that looks up or redeems points (C4ISSE, T4CTILE).')} canManage={ctx.can('account.devices')} />;
     default: return null;
@@ -70,5 +71,38 @@ async function Rules({ ctx }: { ctx: PageCtx }) {
         { name: 'minRedeemPoints', label: pick(lang, 'Minimum pour échanger', 'Minimum to redeem'), type: 'number', defaultValue: String(s.minRedeemPoints) },
       ]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Règles enregistrées.', 'Rules saved.')} />
     </Card>
+  );
+}
+
+
+async function Segments({ ctx }: { ctx: PageCtx }) {
+  const { lang, merchantId } = ctx;
+  const groups = await memberSegments(merchantId!);
+  const rows = [
+    { key: 'newMembers' as const, fr: 'Nouveaux membres · 30 jours', en: 'New members · 30 days', noteFr: 'Membres récemment inscrits.', noteEn: 'Recently enrolled members.' },
+    { key: 'activeMembers' as const, fr: 'Actifs · 30 jours', en: 'Active · 30 days', noteFr: 'Membres ayant récemment accumulé ou échangé des points.', noteEn: 'Members with recent point activity.' },
+    { key: 'atRiskMembers' as const, fr: 'À risque · 31 à 90 jours', en: 'At risk · 31 to 90 days', noteFr: 'Membres sans activité récente.', noteEn: 'Members without recent activity.' },
+    { key: 'dormantMembers' as const, fr: 'Inactifs · plus de 90 jours', en: 'Dormant · over 90 days', noteFr: 'Membres à réactiver.', noteEn: 'Members to win back.' },
+    { key: 'topMembers' as const, fr: 'Meilleurs membres · top 10 %', en: 'Top members · top 10%', noteFr: 'Les membres ayant accumulé le plus de points à vie.', noteEn: 'Members with the highest lifetime points earned.' },
+  ];
+  return (
+    <>
+      <div className="grid">
+        {rows.map((row) => <Stat key={row.key} label={pick(lang, row.fr, row.en)} value={groups.counts[row.key]} />)}
+      </div>
+      {groups.truncated ? <Card title={pick(lang, 'Liste plafonnée', 'List capped')} icon="info"><p className="muted">{pick(lang, 'Plus de 10 000 membres : les nombres affichés peuvent être incomplets.', 'More than 10,000 members: displayed counts may be incomplete.')}</p></Card> : null}
+      {rows.map((row) => {
+        const members = groups[row.key];
+        return (
+          <Card key={row.key} title={pick(lang, row.fr, row.en)} icon="users" sub={pick(lang, row.noteFr, row.noteEn)}>
+            {members.length === 0 ? <Empty icon="users">{pick(lang, 'Aucun membre dans ce groupe pour le moment.', 'No members in this group yet.')}</Empty> : (
+              <div className="table-wrap"><table><thead><tr><th>{pick(lang, 'Téléphone', 'Phone')}</th><th>{pick(lang, 'Nom', 'Name')}</th><th className="right">{pick(lang, 'Solde', 'Balance')}</th><th className="right">{pick(lang, 'Points à vie', 'Lifetime points')}</th></tr></thead>
+                <tbody>{members.map((member) => <tr key={member.phone}><td>{maskPhone(member.phone)}</td><td>{member.name ?? '—'}</td><td className="right">{member.points}</td><td className="right">{member.lifetimePoints}</td></tr>)}</tbody></table></div>
+            )}
+          </Card>
+        );
+      })}
+      <p className="muted small">{pick(lang, 'Groupes calculés automatiquement à partir de l’activité et des points déjà enregistrés. Aucun message n’est envoyé.', 'Groups are calculated automatically from recorded activity and points. No messages are sent.')}</p>
+    </>
   );
 }
