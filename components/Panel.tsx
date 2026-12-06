@@ -40,7 +40,7 @@ export async function Panel({ ctx, section }: { ctx: PageCtx; section: string; q
 async function Overview({ ctx }: { ctx: PageCtx }) {
   const { lang, merchantId } = ctx;
   const [s, st, ledger] = await Promise.all([getSettings(merchantId!), stats(merchantId!), recentLedger(merchantId!, 30)]);
-  const REASON: Record<string, [string, string, 'ok' | 'brand' | 'plain']> = { earn: ['Gagné', 'Earned', 'ok'], redeem: ['Échangé', 'Redeemed', 'brand'], adjust: ['Ajusté', 'Adjusted', 'plain'] };
+  const REASON: Record<string, [string, string, 'ok' | 'brand' | 'plain']> = { earn: ['Gagné', 'Earned', 'ok'], redeem: ['Échangé', 'Redeemed', 'brand'], refund: ['Remboursé', 'Refunded', 'plain'], adjust: ['Ajusté', 'Adjusted', 'plain'] };
   return (
     <>
       <div className="grid">
