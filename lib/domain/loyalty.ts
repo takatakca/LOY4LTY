@@ -14,7 +14,7 @@ import { emitSuite } from '../suite';
 export interface LoyaltySettings { pointsPerDollar: number; pointValueCents: number; minRedeemPoints: number }
 export const DEFAULT_SETTINGS: LoyaltySettings = { pointsPerDollar: 1, pointValueCents: 5, minRedeemPoints: 100 };
 export interface Member { phone: string; name: string | null; points: number; lifetimePoints: number; cloverCustomerId: string | null; joinedAt: string; lastActivityAt: string }
-export interface LedgerEntry { phone: string; delta: number; reason: 'earn' | 'redeem' | 'adjust'; paymentId?: string | null; orderId?: string | null; balanceAfter: number; by: string }
+export interface LedgerEntry { phone: string; delta: number; reason: 'earn' | 'redeem' | 'refund' | 'adjust'; paymentId?: string | null; refundId?: string | null; orderId?: string | null; balanceAfter: number; by: string }
 
 export const MEMBERS = 'members';
 export const LEDGER = 'points';
@@ -83,24 +83,140 @@ async function orderCustomer(mid: string, orderId: string): Promise<{ phone: str
   return { phone, name, customerId: String(c.id) };
 }
 
-/** Webhook P CREATE: credit the points of a confirmed payment, once. */
+/** Refunds returned by Clover's expanded payment object (amounts are integer cents). */
+interface CloverRefund { id?: string; amount?: number; createdTime?: number }
+function paymentRefunds(payment: any): CloverRefund[] {
+  return Array.isArray(payment?.refunds?.elements) ? payment.refunds.elements : [];
+}
+
+/**
+ * Reconcile all refunds against one original payment. Clover exposes refunds on
+ * GET /payments/{id}?expand=refunds and on expanded orders. The refund amount is
+ * prorated against the original payment total, then translated back into the
+ * original earned-point award. Each Clover refund ID gets one immutable ledger row.
+ */
+async function applyPaymentRefunds(
+  mid: string, paymentId: string, orderId: string, phone: string,
+  grossPoints: number, paymentAmount: number, refunds: CloverRefund[],
+): Promise<{ netPoints: number; reversedPoints: number }> {
+  if (!Number.isSafeInteger(paymentAmount) || paymentAmount <= 0) return { netPoints: grossPoints, reversedPoints: 0 };
+  const store = getStore();
+  const ordered = [...refunds].filter((r) => typeof r?.id === 'string' && r.id.length > 0)
+    .sort((a, b) => Number(a.createdTime ?? 0) - Number(b.createdTime ?? 0) || String(a.id).localeCompare(String(b.id)));
+  let cumulativeRefund = 0;
+  let previousTarget = grossPoints;
+  let reversedPoints = 0;
+  for (const refund of ordered) {
+    const amount = Number(refund.amount);
+    if (!Number.isSafeInteger(amount) || amount <= 0) continue;
+    cumulativeRefund = Math.min(paymentAmount, cumulativeRefund + amount);
+    const target = Math.floor(grossPoints * (paymentAmount - cumulativeRefund) / paymentAmount);
+    const ledgerId = \`\${mid}:refund:\${paymentId}:\${refund.id}\`;
+    const prior = await store.get<LedgerEntry>(LEDGER, ledgerId);
+    if (prior) {
+      reversedPoints += Math.max(0, -prior.data.delta);
+      previousTarget = target;
+      continue;
+    }
+    const claimed = await store.claim(\`m:\${mid}:refund:\${paymentId}:\${refund.id}\`, Date.now());
+    if (!claimed) {
+      previousTarget = target;
+      continue;
+    }
+    const member = await getMember(mid, phone);
+    if (!member) return { netPoints: grossPoints - reversedPoints, reversedPoints };
+    const requestedReversal = Math.max(0, previousTarget - target);
+    // Keep the spendable balance non-negative. If points were already redeemed,
+    // the refund reversal is capped at the member's remaining balance.
+    const delta = -Math.min(requestedReversal, Math.max(0, member.points));
+    await applyDelta(mid, phone, delta, {
+      reason: 'refund', paymentId, orderId, refundId: String(refund.id), by: 'Clover',
+    }, ledgerId);
+    reversedPoints += -delta;
+    previousTarget = target;
+  }
+  const totalRefund = ordered.reduce((sum, refund) => sum + (Number.isSafeInteger(Number(refund.amount)) && Number(refund.amount) > 0 ? Number(refund.amount) : 0), 0);
+  const netPoints = Math.floor(grossPoints * (paymentAmount - Math.min(paymentAmount, totalRefund)) / paymentAmount);
+  return { netPoints, reversedPoints };
+}
+
+/** Webhook P CREATE: award confirmed payment points once, then apply any refunds already recorded by Clover. */
 export async function earnFromPayment(mid: string, paymentId: string): Promise<{ earned: number; reason?: string }> {
-  const p = await cloverGet<any>(mid, mpath(mid, `/payments/${encodeURIComponent(paymentId)}`), { expand: 'order' });
+  const p = await cloverGet<any>(mid, mpath(mid, \`/payments/\${encodeURIComponent(paymentId)}\`), { expand: 'order,refunds' });
   if (!p.ok || !p.json) return { earned: 0, reason: p.error ?? 'payment not readable' };
   if (p.json.result && p.json.result !== 'SUCCESS') return { earned: 0, reason: 'payment not successful' };
   const orderId = p.json.order?.id;
   if (!orderId) return { earned: 0, reason: 'no order' };
   const who = await orderCustomer(mid, String(orderId));
   if (!who) return { earned: 0, reason: 'no customer phone on the order' };
-  const s = await getSettings(mid);
+  const settings = await getSettings(mid);
   const preTax = Math.max(0, (Number(p.json.amount) || 0) - (Number(p.json.taxAmount) || 0));
-  const points = Math.floor((preTax / 100) * s.pointsPerDollar);
-  if (points <= 0) return { earned: 0, reason: 'amount too small' };
-  if (!(await getStore().claim(`m:${mid}:earn:${paymentId}`, Date.now()))) return { earned: 0, reason: 'already credited' };
+  const grossPoints = Math.floor((preTax / 100) * settings.pointsPerDollar);
+  if (grossPoints <= 0) return { earned: 0, reason: 'amount too small' };
   await enroll(mid, who.phone, who.name, who.customerId);
-  const member = await withMember(mid, who.phone, () => applyDelta(mid, who.phone, points, { reason: 'earn', paymentId, orderId: String(orderId), by: 'Clover' }, `${mid}:pay:${paymentId}`));
-  await emitSuite('points_awarded', { merchantId: mid, customerRef: customerRef(mid, who.phone), points, balance: member.points }, `${mid}-earn-${paymentId}`);
-  return { earned: points };
+  return withMember(mid, who.phone, async () => {
+    const store = getStore();
+    const baseId = \`\${mid}:pay:\${paymentId}\`;
+    const existing = await store.get<LedgerEntry>(LEDGER, baseId);
+    let awarded = existing?.data.delta ?? grossPoints;
+    if (!existing) {
+      if (!(await store.claim(\`m:\${mid}:earn:\${paymentId}\`, Date.now()))) {
+        return { earned: 0, reason: 'payment award already claimed' };
+      }
+      await applyDelta(mid, who.phone, grossPoints, {
+        reason: 'earn', paymentId, orderId: String(orderId), by: 'Clover',
+      }, baseId);
+      awarded = grossPoints;
+    }
+    const reconciled = await applyPaymentRefunds(
+      mid, paymentId, String(orderId), who.phone, awarded,
+      Number(p.json.amount) || 0, paymentRefunds(p.json),
+    );
+    const member = await getMember(mid, who.phone);
+    if (!existing) await emitSuite('points_awarded', {
+      merchantId: mid, customerRef: customerRef(mid, who.phone),
+      points: reconciled.netPoints, balance: member?.points ?? 0,
+    }, \`\${mid}-earn-\${paymentId}\`);
+    return { earned: reconciled.netPoints, ...(existing ? { reason: 'already credited; refunds reconciled' } : {}) };
+  });
+}
+
+/** Webhook P UPDATE: reconcile newly recorded partial or full refunds for the original payment. */
+export async function reconcileRefundsForPayment(mid: string, paymentId: string): Promise<{ reversed: number; reason?: string }> {
+  const p = await cloverGet<any>(mid, mpath(mid, \`/payments/\${encodeURIComponent(paymentId)}\`), { expand: 'order,refunds' });
+  if (!p.ok || !p.json) return { reversed: 0, reason: p.error ?? 'payment not readable' };
+  const orderId = p.json.order?.id;
+  if (!orderId) return { reversed: 0, reason: 'no order' };
+  const refunds = paymentRefunds(p.json);
+  if (!refunds.length) return { reversed: 0 };
+  const base = await getStore().get<LedgerEntry>(LEDGER, \`\${mid}:pay:\${paymentId}\`);
+  if (!base) {
+    const earned = await earnFromPayment(mid, paymentId);
+    return { reversed: 0, reason: earned.reason ?? 'original payment award reconciled' };
+  }
+  const result = await withMember(mid, base.data.phone, () => applyPaymentRefunds(
+    mid, paymentId, String(orderId), base.data.phone, base.data.delta,
+    Number(p.json.amount) || 0, refunds,
+  ));
+  return { reversed: result.reversedPoints };
+}
+
+/** Webhook O UPDATE fallback: Clover marks refunded orders REFUNDED/CREDITED/PARTIALLY_REFUNDED. */
+export async function reconcileRefundsForOrder(mid: string, orderId: string): Promise<{ payments: number; reversed: number }> {
+  const order = await cloverGet<any>(mid, mpath(mid, \`/orders/\${encodeURIComponent(orderId)}\`), { expand: 'payments,refunds' });
+  if (!order.ok || !order.json) return { payments: 0, reversed: 0 };
+  const state = String(order.json.paymentState ?? '').toUpperCase();
+  const refunds = Array.isArray(order.json.refunds?.elements) ? order.json.refunds.elements : [];
+  if (!['REFUNDED', 'CREDITED', 'PARTIALLY_REFUNDED'].includes(state) && !refunds.length) return { payments: 0, reversed: 0 };
+  const ids = new Set<string>();
+  for (const payment of order.json.payments?.elements ?? []) if (typeof payment?.id === 'string') ids.add(payment.id);
+  for (const refund of refunds) if (typeof refund?.payment?.id === 'string') ids.add(refund.payment.id);
+  let reversed = 0;
+  for (const id of ids) {
+    const result = await reconcileRefundsForPayment(mid, id);
+    reversed += result.reversed;
+  }
+  return { payments: ids.size, reversed };
 }
 
 /** Points → discount on a Clover order (before payment). Once per order. */
