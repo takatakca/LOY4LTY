@@ -260,3 +260,54 @@ export async function stats(mid: string): Promise<{ members: number; points: num
 export async function recentLedger(mid: string, limit = 20): Promise<LedgerEntry[]> {
   return (await getStore().list<LedgerEntry>(LEDGER, { merchantId: mid, limit })).map((d) => d.data);
 }
+
+
+export interface LoyaltySegments {
+  newMembers: Member[];
+  activeMembers: Member[];
+  atRiskMembers: Member[];
+  dormantMembers: Member[];
+  topMembers: Member[];
+  counts: { newMembers: number; activeMembers: number; atRiskMembers: number; dormantMembers: number; topMembers: number };
+  truncated: boolean;
+}
+
+/** Read-only behavior groups inspired by smart-group loyalty tools; no customer messages are sent. */
+export async function memberSegments(mid: string): Promise<LoyaltySegments> {
+  const rows = await getStore().list<Member>(MEMBERS, { merchantId: mid, limit: 10_000 });
+  const members = rows.map((row) => row.data);
+  const now = Date.now();
+  const days = (iso: string) => {
+    const time = Date.parse(iso);
+    return Number.isFinite(time) ? Math.max(0, (now - time) / 86_400_000) : Number.POSITIVE_INFINITY;
+  };
+  const groups: LoyaltySegments = {
+    newMembers: [], activeMembers: [], atRiskMembers: [], dormantMembers: [], topMembers: [],
+    counts: { newMembers: 0, activeMembers: 0, atRiskMembers: 0, dormantMembers: 0, topMembers: 0 },
+    truncated: rows.length >= 10_000,
+  };
+  for (const member of members) {
+    const sinceJoined = days(member.joinedAt);
+    const sinceActivity = days(member.lastActivityAt);
+    if (sinceJoined <= 30) groups.newMembers.push(member);
+    else if (sinceActivity <= 30) groups.activeMembers.push(member);
+    else if (sinceActivity <= 90) groups.atRiskMembers.push(member);
+    else groups.dormantMembers.push(member);
+  }
+  const ranked = [...members].filter((m) => m.lifetimePoints > 0).sort((a, b) => b.lifetimePoints - a.lifetimePoints);
+  if (ranked.length) {
+    const topCount = Math.max(1, Math.ceil(ranked.length * 0.1));
+    groups.topMembers = ranked.slice(0, topCount);
+  }
+  groups.counts = {
+    newMembers: groups.newMembers.length,
+    activeMembers: groups.activeMembers.length,
+    atRiskMembers: groups.atRiskMembers.length,
+    dormantMembers: groups.dormantMembers.length,
+    topMembers: groups.topMembers.length,
+  };
+  for (const key of ['newMembers', 'activeMembers', 'atRiskMembers', 'dormantMembers', 'topMembers'] as const) {
+    groups[key] = groups[key].slice(0, 20);
+  }
+  return groups;
+}
