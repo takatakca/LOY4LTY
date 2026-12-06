@@ -15,11 +15,19 @@
 
 `CLOVER_APP_ID` (= `WX0Y6313JX1TY`) · `CLOVER_CLIENT_ID` · `CLOVER_CLIENT_SECRET` · `CLOVER_WEBHOOK_AUTH` · `CLOVER_API_BASE` · `APP_BASE_URL` · `DATABASE_URL`
 
-## 3. Test
+## 3. Acceptation de production — LIVE seulement
 
-- [ ] Installer l'app sur le marchand de test et compléter le flux OAuth (connect/start → callback).
-- [ ] Déclencher un événement de chaque type abonné et vérifier la réception au webhook (200, en-tête X-Clover-Auth validé).
-- [ ] Suivre les instructions de test du package (`docs/listing/PACKAGE.md`) pour la revue Clover.
+Aucune validation de production ne doit être faite sur un marchand sandbox ou un marchand protégé.
+
+- [ ] Installer l'app sur un marchand Clover de production explicitement autorisé par le propriétaire.
+- [ ] Ouvrir l'app depuis Clover et confirmer le flux OAuth de production.
+- [ ] Confirmer la réception des webhooks authentifiés par `X-Clover-Auth` après la configuration propriétaire.
+- [ ] Confirmer un paiement réel autorisé, le crédit de points unique et la persistance PostgreSQL.
+- [ ] Confirmer un remboursement réel autorisé, partiel puis complet si le marchand le permet, et la réconciliation des points.
+- [ ] Confirmer l'échange de points sur une commande autorisée et l'absence de double échange.
+- [ ] Confirmer la survie des soldes après redémarrage du service.
+- [ ] Confirmer le pont Food Hub signé uniquement avec un marchand actif autorisé.
+- [ ] Ne jamais écrire sur `RNVTBYMCKXEJ1` (marchand dormant protégé, lecture seule).
 
 ## 4. Soumission
 
@@ -74,10 +82,9 @@ Food Hub (Coolify) : `FOODHUB_SUITE_LOY4LTY_URL=https://loy4lty.on2go.ca/api/sui
 `FOODHUB_SUITE_LOY4LTY_SECRET=<openssl rand -hex 32>` ; ici : `FOODHUB_URL=https://foodhub.on2go.ca` et
 `FOODHUB_SUITE_SECRET=<la même valeur>`. Contrat : `takatakca/foodhubca` → `docs/TAKATAK_SUITE.md`.
 
-### 5.4 Test sur le marchand de test
+### 5.4 Acceptation sur un marchand LIVE autorisé
 
-Installer l'app sur le marchand de test → l'ouvrir depuis le tableau de bord Clover → on arrive sur
-`https://loy4lty.on2go.ca/app` connecté. Déclencher une commande / un paiement → vérifier dans les journaux que le webhook passe (200).
+Le flux OAuth, les paiements, les remboursements et les webhooks doivent être acceptés sur un marchand Clover de production explicitement autorisé. Aucun marchand sandbox ou dormant protégé ne constitue une preuve de mise en service. Vérifier le statut de connexion, la réception authentifiée des événements et la persistance PostgreSQL sans exposer les jetons.
 
 ### 5.5 Ce qui reste (code)
 
@@ -102,3 +109,25 @@ Voir `README.md` › « État du code ».
 ## 2026-11-04 — Customer balance bridge
 
 Optional server-only read access for verified Food Hub customers is implemented. Configure the existing dedicated suite URL/key and the same explicit `FOODHUB_CUSTOMER_SUITE_MERCHANTS` website-to-one-merchant map on both servers. PostgreSQL and an active installed merchant record are required in production. See `docs/CUSTOMER_BALANCE_BRIDGE.md` for the full contract, limits and local HTTP/database proof. Keys and real mappings remain in server settings, never Git. No live deployment or Clover certification is claimed.
+
+
+## 7. État de production vérifié — 2026-12-06
+
+Lecture publique en direct de `https://loy4lty.on2go.ca/api/health` :
+- HTTP 200, `ok: true`.
+- Application `loy4lty`, App ID `WX0Y6313JX1TY`.
+- Stockage `postgres`, `storage: ok`.
+- Commit réellement servi : `5623cc3cc63ad86ebef07814095122b46afb386b`.
+- Configuration manquante signalée : `CLOVER_WEBHOOK_AUTH`.
+- Intégration Suite : `off`.
+
+La page publique `/` répond HTTP 200. Cette vérification ne prouve ni une installation marchande, ni la réception d'un événement Clover authentifié, ni l'approbation de l'app par Clover.
+
+### Gestes réservés au propriétaire
+
+1. **Clover webhook auth** — ouvrir Clover Developer Dashboard → app `WX0Y6313JX1TY` → App Settings → Webhooks ; récupérer la valeur Clover Auth Code déjà affichée après vérification du webhook et la poser dans Coolify sous `CLOVER_WEBHOOK_AUTH`. Ne pas la coller dans GitHub, Drive ou le chat. Ne pas régénérer une valeur existante.
+2. **Food Hub** — configurer la même URL/clé dédiée et la même table d'association explicite `FOODHUB_CUSTOMER_SUITE_MERCHANTS` sur Food Hub et LOY4LTY. Les clés existantes sont conservées ; aucune valeur n'est inventée ici.
+3. **Marchand actif** — autoriser un marchand Clover réel non protégé à installer l'app. Le marchand `RNVTBYMCKXEJ1` reste strictement en lecture seule.
+4. **App Market** — vérifier le statut actuel de `WX0Y6313JX1TY` dans le portail. La dernière preuve Drive relue indique PENDING au 2026-11-13 ; ne pas répondre à Clover, modifier une fiche soumise ou relancer une soumission sans l'approbation spécifique de Matt.
+
+Aucun de ces gestes n'a été exécuté par cette reprise.
