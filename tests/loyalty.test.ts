@@ -65,7 +65,7 @@ describe('earning', () => {
     calls = fakeClover([(u) => {
       if (u.pathname.endsWith('/payments/PAY000000001')) return payment;
       if (u.pathname.endsWith('/orders/ORDER0000001')) return {
-        id: 'ORDER0000001', paymentState: 'REFUNDED',
+        id: 'ORDER0000001', paymentState: 'REFUNDED', customers: { elements: [{ id: 'CUST00000001' }] },
         payments: { elements: [{ id: 'PAY000000001' }] },
         refunds: { elements: [{ id: 'REFUND000004', amount: 2875, payment: { id: 'PAY000000001' } }] },
       };
