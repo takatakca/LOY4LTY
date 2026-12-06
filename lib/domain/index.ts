@@ -18,6 +18,7 @@ export const sections: AppSection[] = [
   { slug: 'members', parent: 'counter', fr: 'Membre', en: 'Member', icon: 'user', view: 'loyalty.enroll', hintFr: 'Inscription ou solde, par numéro de téléphone.', hintEn: 'Enrollment or balance, by phone number.' },
   { slug: 'redeem', parent: 'counter', fr: 'Échanger des points', en: 'Redeem points', icon: 'gift', view: 'loyalty.redeem', hintFr: 'Les points deviennent un rabais sur la commande Clover.', hintEn: 'Points become a discount on the Clover order.' },
   { slug: 'rules', fr: 'Règles', en: 'Rules', icon: 'tag', tier: 'premium', hintFr: 'Points par dollar, valeur d’un point, seuil d’échange.', hintEn: 'Points per dollar, point value, redeem threshold.' },
+  { slug: 'segments', fr: 'Groupes intelligents', en: 'Smart groups', icon: 'users', hintFr: 'Nouveaux, actifs, à risque, inactifs et meilleurs membres.', hintEn: 'New, active, at-risk, dormant and top members.' },
   { slug: 'devices', fr: 'Appareils', en: 'Devices', icon: 'device', hintFr: 'Une clé par caisse ou borne qui consulte ou échange des points.', hintEn: 'One key per register or kiosk that looks up or redeems points.' },
 ];
 
