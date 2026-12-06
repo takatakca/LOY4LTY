@@ -90,7 +90,7 @@ async function Segments({ ctx }: { ctx: PageCtx }) {
       <div className="grid">
         {rows.map((row) => <Stat key={row.key} label={pick(lang, row.fr, row.en)} value={groups.counts[row.key]} />)}
       </div>
-      {groups.truncated ? <Card title={pick(lang, 'Liste plafonnée', 'List capped')} icon="info"><p className="muted">{pick(lang, 'Plus de 10 000 membres : les nombres affichés peuvent être incomplets.', 'More than 10,000 members: displayed counts may be incomplete.')}</p></Card> : null}
+      {groups.truncated ? <Card title={pick(lang, 'Liste plafonnée', 'List capped')} icon="help"><p className="muted">{pick(lang, 'Plus de 10 000 membres : les nombres affichés peuvent être incomplets.', 'More than 10,000 members: displayed counts may be incomplete.')}</p></Card> : null}
       {rows.map((row) => {
         const members = groups[row.key];
         return (
