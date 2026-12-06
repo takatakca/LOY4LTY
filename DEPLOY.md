@@ -1,6 +1,6 @@
 # DEPLOY — LOY4LTY by TAKATAK (`WX0Y6313JX1TY`)
 
-État : brouillon au portail développeur, scaffold de code déposé dans ce dépôt le 2026-10-28. Voici exactement ce qui reste, pour la vague portail (aucun secret ici — noms de variables seulement).
+État historique : le journal Drive du 2026-11-10 confirme la soumission Clover de l'app WX0Y6313JX1TY avec la vidéo fonctionnelle E5v720EGbYQ et le statut PENDING / UNDER REVIEW ; la note Clover du 2026-11-13 confirme encore PENDING. Ce statut n'a pas été revérifié dans le portail le 2026-12-05. Les cases de la section 1 ci-dessous sont la checklist préparatoire d'avant soumission : ne pas les rejouer ni modifier une fiche déjà soumise. Vérifier le statut actuel dans Clover avant toute action. Aucune soumission, modification de fiche ou réponse au réviseur sans approbation explicite de Matt pour l'élément concerné.
 
 ## 1. Developer Dashboard (portail développeur Clover, compte 9KJ25ATT15TTW)
 
