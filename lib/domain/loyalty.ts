@@ -65,7 +65,8 @@ async function withMember<T>(mid: string, phone: string, fn: () => Promise<T>): 
 
 async function applyDelta(mid: string, phone: string, delta: number, entry: Omit<LedgerEntry, "balanceAfter" | "phone" | "delta">, id: string = crypto.randomUUID()): Promise<Member> {
   const m = (await getMember(mid, phone))!;
-  const next: Member = { ...m, points: m.points + delta, lifetimePoints: m.lifetimePoints + Math.max(0, delta), lastActivityAt: new Date().toISOString() };
+  const lifetimeDelta = entry.reason === 'refund' ? delta : Math.max(0, delta);
+  const next: Member = { ...m, points: m.points + delta, lifetimePoints: Math.max(0, m.lifetimePoints + lifetimeDelta), lastActivityAt: new Date().toISOString() };
   await getStore().put(MEMBERS, memberId(mid, phone), mid, next, m.joinedAt);
   await getStore().put<LedgerEntry>(LEDGER, id, mid, { phone, delta, balanceAfter: next.points, ...entry });
   return next;
@@ -186,7 +187,7 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
       merchantId: mid, customerRef: customerRef(mid, who.phone),
       points: reconciled.netPoints, balance: member?.points ?? 0,
     }, \`\${mid}-earn-\${paymentId}\`);
-    return { earned: reconciled.netPoints, ...(existing ? { reason: 'already credited; refunds reconciled' } : {}) };
+    return existing ? { earned: 0, reason: 'already credited; refunds reconciled' } : { earned: reconciled.netPoints };
   });
 }
 
