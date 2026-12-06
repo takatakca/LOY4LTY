@@ -85,8 +85,15 @@ async function orderCustomer(mid: string, orderId: string): Promise<{ phone: str
 
 /** Refunds returned by Clover's expanded payment object (amounts are integer cents). */
 interface CloverRefund { id?: string; amount?: number; createdTime?: number }
-function paymentRefunds(payment: any): CloverRefund[] {
-  return Array.isArray(payment?.refunds?.elements) ? payment.refunds.elements : [];
+function paymentRefunds(payment: any): CloverRefund[] | null {
+  const elements = payment?.refunds?.elements;
+  if (elements === undefined) return [];
+  if (!Array.isArray(elements)) return null;
+  for (const refund of elements) {
+    if (typeof refund?.id !== 'string' || !refund.id ||
+      !Number.isSafeInteger(Number(refund.amount)) || Number(refund.amount) < 0) return null;
+  }
+  return elements as CloverRefund[];
 }
 
 /**
@@ -147,6 +154,8 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
   if (p.json.result && p.json.result !== 'SUCCESS') return { earned: 0, reason: 'payment not successful' };
   const orderId = p.json.order?.id;
   if (!orderId) return { earned: 0, reason: 'no order' };
+  const refunds = paymentRefunds(p.json);
+  if (!refunds) return { earned: 0, reason: 'Clover refund expansion is malformed; points not awarded' };
   const who = await orderCustomer(mid, String(orderId));
   if (!who) return { earned: 0, reason: 'no customer phone on the order' };
   const settings = await getSettings(mid);
@@ -170,7 +179,7 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
     }
     const reconciled = await applyPaymentRefunds(
       mid, paymentId, String(orderId), who.phone, awarded,
-      Number(p.json.amount) || 0, paymentRefunds(p.json),
+      Number(p.json.amount) || 0, refunds,
     );
     const member = await getMember(mid, who.phone);
     if (!existing) await emitSuite('points_awarded', {
@@ -188,6 +197,7 @@ export async function reconcileRefundsForPayment(mid: string, paymentId: string)
   const orderId = p.json.order?.id;
   if (!orderId) return { reversed: 0, reason: 'no order' };
   const refunds = paymentRefunds(p.json);
+  if (!refunds) return { reversed: 0, reason: 'Clover refund expansion is malformed; reconciliation refused' };
   if (!refunds.length) return { reversed: 0 };
   const base = await getStore().get<LedgerEntry>(LEDGER, \`\${mid}:pay:\${paymentId}\`);
   if (!base) {
