@@ -187,7 +187,7 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
       merchantId: mid, customerRef: customerRef(mid, who.phone),
       points: reconciled.netPoints, balance: member?.points ?? 0,
     }, \`\${mid}-earn-\${paymentId}\`);
-    return existing ? { earned: 0, reason: 'already credited; refunds reconciled' } : { earned: reconciled.netPoints };
+    return existing ? { earned: 0, reason: 'already credited' } : { earned: reconciled.netPoints };
   });
 }
 
