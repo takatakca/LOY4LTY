@@ -35,6 +35,48 @@ describe('earning', () => {
     expect(await earnFromPayment(MID, 'PAY000000001')).toMatchObject({ earned: 0, reason: 'no customer phone on the order' });
   });
 
+  it('reverses points proportionally on a partial Clover refund, once per refund ID', async () => {
+    await earnFromPayment(MID, 'PAY000000001');
+    payment.refunds = { elements: [{ id: 'REFUND000001', amount: 1150, createdTime: 2 }] };
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 2 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(15);
+    const refund = await import('@/lib/core/store').then(({ getStore }) => getStore().get<any>('points', `${MID}:refund:PAY000000001:REFUND000001`));
+    expect(refund?.data).toMatchObject({ delta: -10, reason: 'refund', paymentId: 'PAY000000001', refundId: 'REFUND000001' });
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 3 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(15);
+  });
+
+  it('reverses the complete award when Clover reports a full refund', async () => {
+    await earnFromPayment(MID, 'PAY000000001');
+    payment.refunds = { elements: [{ id: 'REFUND000002', amount: 2875, createdTime: 2 }] };
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 2 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
+  });
+
+  it('does not leave points outstanding when the refund arrives before the payment CREATE webhook', async () => {
+    payment.refunds = { elements: [{ id: 'REFUND000003', amount: 2875, createdTime: 1 }] };
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'CREATE', ts: 2 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
+  });
+
+  it('uses the Clover order UPDATE as a refund reconciliation fallback', async () => {
+    await earnFromPayment(MID, 'PAY000000001');
+    payment.refunds = { elements: [{ id: 'REFUND000004', amount: 2875, createdTime: 2 }] };
+    calls = fakeClover([(u) => {
+      if (u.pathname.endsWith('/payments/PAY000000001')) return payment;
+      if (u.pathname.endsWith('/orders/ORDER0000001')) return {
+        id: 'ORDER0000001', paymentState: 'REFUNDED',
+        payments: { elements: [{ id: 'PAY000000001' }] },
+        refunds: { elements: [{ id: 'REFUND000004', amount: 2875, payment: { id: 'PAY000000001' } }] },
+      };
+      if (u.pathname.endsWith('/customers/CUST00000001')) return { id: 'CUST00000001', firstName: 'Ana', phoneNumbers: { elements: [{ phoneNumber: '(514) 555-0101' }] } };
+      return undefined;
+    }]);
+    await connect();
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'O', objectId: 'ORDER0000001', type: 'UPDATE', ts: 2 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
+  });
+
   it('runs from the Clover webhook hook', async () => {
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'CREATE', ts: 1 });
     expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
