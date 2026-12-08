@@ -119,14 +119,14 @@ async function applyPaymentRefunds(
     if (!Number.isSafeInteger(amount) || amount <= 0) continue;
     cumulativeRefund = Math.min(paymentAmount, cumulativeRefund + amount);
     const target = Math.floor(grossPoints * (paymentAmount - cumulativeRefund) / paymentAmount);
-    const ledgerId = \`\${mid}:refund:\${paymentId}:\${refund.id}\`;
+    const ledgerId = `${mid}:refund:${paymentId}:${refund.id}`;
     const prior = await store.get<LedgerEntry>(LEDGER, ledgerId);
     if (prior) {
       reversedPoints += Math.max(0, -prior.data.delta);
       previousTarget = target;
       continue;
     }
-    const claimed = await store.claim(\`m:\${mid}:refund:\${paymentId}:\${refund.id}\`, Date.now());
+    const claimed = await store.claim(`m:${mid}:refund:${paymentId}:${refund.id}`, Date.now());
     if (!claimed) {
       previousTarget = target;
       continue;
@@ -150,7 +150,7 @@ async function applyPaymentRefunds(
 
 /** Webhook P CREATE: award confirmed payment points once, then apply any refunds already recorded by Clover. */
 export async function earnFromPayment(mid: string, paymentId: string): Promise<{ earned: number; reason?: string }> {
-  const p = await cloverGet<any>(mid, mpath(mid, \`/payments/\${encodeURIComponent(paymentId)}\`), { expand: 'order,refunds' });
+  const p = await cloverGet<any>(mid, mpath(mid, `/payments/${encodeURIComponent(paymentId)}`), { expand: 'order,refunds' });
   if (!p.ok || !p.json) return { earned: 0, reason: p.error ?? 'payment not readable' };
   if (p.json.result && p.json.result !== 'SUCCESS') return { earned: 0, reason: 'payment not successful' };
   const orderId = p.json.order?.id;
@@ -166,11 +166,11 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
   await enroll(mid, who.phone, who.name, who.customerId);
   return withMember(mid, who.phone, async () => {
     const store = getStore();
-    const baseId = \`\${mid}:pay:\${paymentId}\`;
+    const baseId = `${mid}:pay:${paymentId}`;
     const existing = await store.get<LedgerEntry>(LEDGER, baseId);
     let awarded = existing?.data.delta ?? grossPoints;
     if (!existing) {
-      if (!(await store.claim(\`m:\${mid}:earn:\${paymentId}\`, Date.now()))) {
+      if (!(await store.claim(`m:${mid}:earn:${paymentId}`, Date.now()))) {
         return { earned: 0, reason: 'payment award already claimed' };
       }
       await applyDelta(mid, who.phone, grossPoints, {
@@ -186,21 +186,21 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
     if (!existing) await emitSuite('points_awarded', {
       merchantId: mid, customerRef: customerRef(mid, who.phone),
       points: reconciled.netPoints, balance: member?.points ?? 0,
-    }, \`\${mid}-earn-\${paymentId}\`);
+    }, `${mid}-earn-${paymentId}`);
     return existing ? { earned: 0, reason: 'already credited' } : { earned: reconciled.netPoints };
   });
 }
 
 /** Webhook P UPDATE: reconcile newly recorded partial or full refunds for the original payment. */
 export async function reconcileRefundsForPayment(mid: string, paymentId: string): Promise<{ reversed: number; reason?: string }> {
-  const p = await cloverGet<any>(mid, mpath(mid, \`/payments/\${encodeURIComponent(paymentId)}\`), { expand: 'order,refunds' });
+  const p = await cloverGet<any>(mid, mpath(mid, `/payments/${encodeURIComponent(paymentId)}`), { expand: 'order,refunds' });
   if (!p.ok || !p.json) return { reversed: 0, reason: p.error ?? 'payment not readable' };
   const orderId = p.json.order?.id;
   if (!orderId) return { reversed: 0, reason: 'no order' };
   const refunds = paymentRefunds(p.json);
   if (!refunds) return { reversed: 0, reason: 'Clover refund expansion is malformed; reconciliation refused' };
   if (!refunds.length) return { reversed: 0 };
-  const base = await getStore().get<LedgerEntry>(LEDGER, \`\${mid}:pay:\${paymentId}\`);
+  const base = await getStore().get<LedgerEntry>(LEDGER, `${mid}:pay:${paymentId}`);
   if (!base) {
     const earned = await earnFromPayment(mid, paymentId);
     return { reversed: 0, reason: earned.reason ?? 'original payment award reconciled' };
@@ -214,7 +214,7 @@ export async function reconcileRefundsForPayment(mid: string, paymentId: string)
 
 /** Webhook O UPDATE fallback: Clover marks refunded orders REFUNDED/CREDITED/PARTIALLY_REFUNDED. */
 export async function reconcileRefundsForOrder(mid: string, orderId: string): Promise<{ payments: number; reversed: number }> {
-  const order = await cloverGet<any>(mid, mpath(mid, \`/orders/\${encodeURIComponent(orderId)}\`), { expand: 'payments,refunds' });
+  const order = await cloverGet<any>(mid, mpath(mid, `/orders/${encodeURIComponent(orderId)}`), { expand: 'payments,refunds' });
   if (!order.ok || !order.json) return { payments: 0, reversed: 0 };
   const state = String(order.json.paymentState ?? '').toUpperCase();
   const refunds = Array.isArray(order.json.refunds?.elements) ? order.json.refunds.elements : [];
