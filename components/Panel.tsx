@@ -15,7 +15,7 @@ export async function Panel({ ctx, section }: { ctx: PageCtx; section: string; q
     case 'members': return (
       <Card title={pick(lang, 'Inscrire ou consulter', 'Enroll or look up')} icon="user" sub={pick(lang, 'Les points se créditent seuls quand Clover confirme le paiement d’une commande dont le client a un téléphone.', 'Points are credited by themselves when Clover confirms the payment of an order whose customer has a phone.')}>
         <ApiForm action="/api/loyalty/members" lang={lang} fields={[{ name: 'phone', label: pick(lang, 'Téléphone', 'Phone'), type: 'tel', required: true }, { name: 'name', label: pick(lang, 'Prénom', 'First name') }]}
-          submit={pick(lang, 'Inscrire / voir le solde', 'Enroll / see balance')} result={pick(lang, '{created?Inscrit.|Déjà membre.} Solde : {member.points} points', '{created?Enrolled.|Already a member.} Balance: {member.points} points')} />
+          submit={pick(lang, 'Inscrire / voir le solde', 'Enroll / see balance')} result={pick(lang, '{created?Inscrit.|Déjà membre.} Solde : {member.points} points · Palier : {rewardTier.name} · Carte : {stampCard.stamps}/{stampCard.stampsRequired}', '{created?Enrolled.|Already a member.} Balance: {member.points} points · Tier: {rewardTier.name} · Card: {stampCard.stamps}/{stampCard.stampsRequired}')} />
       </Card>
     );
     case 'redeem': {
