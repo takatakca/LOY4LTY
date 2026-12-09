@@ -106,7 +106,6 @@ describe('earning', () => {
       if (u.pathname.endsWith('/customers/CUST00000001')) return { id: 'CUST00000001', firstName: 'Ana', phoneNumbers: { elements: [{ phoneNumber: '(514) 555-0101' }] } };
       return undefined;
     }]);
-    await connect();
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'O', objectId: 'ORDER0000001', type: 'UPDATE', ts: 2 });
     expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
   });
