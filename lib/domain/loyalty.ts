@@ -374,6 +374,98 @@ export async function recentLedger(mid: string, limit = 20): Promise<LedgerEntry
   return (await getStore().list<LedgerEntry>(LEDGER, { merchantId: mid, limit })).map((d) => d.data);
 }
 
+const stampCardId = (mid: string, phone: string) => `${mid}:${phone}`;
+const stampEventId = (mid: string, paymentId: string) => `${mid}:${paymentId}`;
+
+async function refreshStampCard(mid: string, phone: string, paymentId: string, reverse: boolean): Promise<void> {
+  const settings = await getSettings(mid);
+  const config = settings.stampCard;
+  if (!config.enabled) return;
+  const store = getStore();
+  const rows = await store.list<StampEvent>('stamp_events', { merchantId: mid, limit: 10_000 });
+  const activeCount = rows.filter((row) => row.data.phone === phone && row.data.active).length;
+  const cardId = stampCardId(mid, phone);
+  const previous = (await store.get<StampCardState>('stamp_cards', cardId))?.data;
+  const sameCampaign = previous &&
+    previous.stampsRequired === config.stampsRequired &&
+    previous.rewardPoints === config.rewardPoints &&
+    previous.title === config.title;
+  const previousCompleted = sameCampaign ? previous.completedCards : 0;
+  const completedCards = Math.floor(activeCount / config.stampsRequired);
+  const deltaCards = completedCards - previousCompleted;
+  if (deltaCards > 0) {
+    const bonus = config.rewardPoints * deltaCards;
+    await applyDelta(mid, phone, bonus, {
+      reason: 'stamp_reward', paymentId, by: 'LOY4LTY',
+    }, `${mid}:stamp-reward:${paymentId}`);
+  } else if (deltaCards < 0) {
+    const member = await getMember(mid, phone);
+    const reversal = -Math.min(config.rewardPoints * -deltaCards, Math.max(0, member?.points ?? 0));
+    await applyDelta(mid, phone, reversal, {
+      reason: 'stamp_refund', paymentId, by: 'Clover',
+    }, `${mid}:stamp-refund:${paymentId}`);
+  }
+  await store.put<StampCardState>('stamp_cards', cardId, mid, {
+    phone,
+    stamps: activeCount % config.stampsRequired,
+    completedCards,
+    stampsRequired: config.stampsRequired,
+    rewardPoints: config.rewardPoints,
+    title: config.title,
+    updatedAt: new Date().toISOString(),
+  });
+  void reverse;
+}
+
+/** One stamp per successful, non-fully-refunded payment. The payment ID is the idempotency key. */
+async function applyStampForPayment(mid: string, phone: string, paymentId: string): Promise<void> {
+  const settings = await getSettings(mid);
+  if (!settings.stampCard.enabled) return;
+  const store = getStore();
+  const id = stampEventId(mid, paymentId);
+  if (await store.get<StampEvent>('stamp_events', id)) return;
+  if (!(await store.claim(`m:${mid}:stamp:${paymentId}`, Date.now()))) return;
+  await store.put<StampEvent>('stamp_events', id, mid, {
+    phone, paymentId, active: true, at: new Date().toISOString(),
+  });
+  await refreshStampCard(mid, phone, paymentId, false);
+}
+
+/** A full refund or void removes its payment's stamp and reverses a card reward if that threshold is lost. */
+async function reverseStampForPayment(mid: string, phone: string, paymentId: string): Promise<void> {
+  const store = getStore();
+  const id = stampEventId(mid, paymentId);
+  const event = await store.get<StampEvent>('stamp_events', id);
+  if (!event?.data.active || event.data.phone !== phone) return;
+  await store.put<StampEvent>('stamp_events', id, mid, { ...event.data, active: false });
+  await refreshStampCard(mid, phone, paymentId, true);
+}
+
+export async function memberLoyaltyStatus(mid: string, phone: string): Promise<{
+  rewardTier: RewardTier | null;
+  stampCard: StampCardState | null;
+}> {
+  const [member, settings, card] = await Promise.all([
+    getMember(mid, phone),
+    getSettings(mid),
+    getStore().get<StampCardState>('stamp_cards', stampCardId(mid, phone)),
+  ]);
+  if (!member) return { rewardTier: null, stampCard: null };
+  const rewardTier = [...settings.rewardTiers]
+    .filter((tier) => member.lifetimePoints >= tier.minLifetimePoints)
+    .sort((a, b) => b.minLifetimePoints - a.minLifetimePoints)[0] ?? null;
+  const stampCard = settings.stampCard.enabled
+    ? card?.data ?? {
+      phone, stamps: 0, completedCards: 0,
+      stampsRequired: settings.stampCard.stampsRequired,
+      rewardPoints: settings.stampCard.rewardPoints,
+      title: settings.stampCard.title,
+      updatedAt: new Date().toISOString(),
+    }
+    : null;
+  return { rewardTier, stampCard };
+}
+
 
 export interface LoyaltySegments {
   newMembers: Member[];
