@@ -166,7 +166,7 @@ function confirmedRefunds(refunds: CloverRefund[]): CloverRefund[] {
   return refunds.filter((refund) => {
     if (refund.voided === true) return false;
     const status = String(refund.status ?? '').toUpperCase();
-    return status !== 'FAIL' && status !== 'PENDING';
+    return !['FAIL', 'PENDING', 'CANCELLED', 'CANCELED', 'VOID', 'VOIDED'].includes(status);
   });
 }
 
