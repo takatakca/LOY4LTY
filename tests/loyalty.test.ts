@@ -189,6 +189,8 @@ describe('QR enrollment, reward tiers and stamp cards', () => {
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'CREATE', ts: 1 });
     let status = await memberLoyaltyStatus(MID, '+15145550101');
     expect(status.stampCard).toMatchObject({ stamps: 1, completedCards: 0, stampsRequired: 2 });
+    expect(await saveSettings(MID, { stampCard: { enabled: true, stampsRequired: 3, rewardPoints: 20, title: 'Nouvelle carte' } }))
+      .toMatchObject({ ok: false, error: expect.stringMatching(/locked/) });
 
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000002', type: 'CREATE', ts: 2 });
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000002', type: 'CREATE', ts: 3 });
