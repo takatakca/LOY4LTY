@@ -2,12 +2,13 @@
 // A confirmed Clover payment (P CREATE) credits the order customer's points.
 import type { AppHooks } from '../hooks';
 import type { AppAction, AppSection, DeviceKind, TierFeatures } from '../nav';
-import { earnFromPayment, reconcileRefundsForOrder, reconcileRefundsForPayment } from './loyalty';
+import { earnFromPayment, reconcileRefundsForOrder, reconcileRefundsForPayment, reverseVoidedPayment } from './loyalty';
 
 export const hooks: AppHooks = {
   async onCloverEvent(e) {
     if (e.prefix === 'P' && e.type === 'CREATE') await earnFromPayment(e.merchantId, e.objectId);
     if (e.prefix === 'P' && e.type === 'UPDATE') await reconcileRefundsForPayment(e.merchantId, e.objectId);
+    if (e.prefix === 'P' && e.type === 'DELETE') await reverseVoidedPayment(e.merchantId, e.objectId);
     if (e.prefix === 'O' && e.type === 'UPDATE') await reconcileRefundsForOrder(e.merchantId, e.objectId);
   },
 };
