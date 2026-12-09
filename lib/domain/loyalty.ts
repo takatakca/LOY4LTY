@@ -14,7 +14,7 @@ import { emitSuite } from '../suite';
 export interface LoyaltySettings { pointsPerDollar: number; pointValueCents: number; minRedeemPoints: number }
 export const DEFAULT_SETTINGS: LoyaltySettings = { pointsPerDollar: 1, pointValueCents: 5, minRedeemPoints: 100 };
 export interface Member { phone: string; name: string | null; points: number; lifetimePoints: number; cloverCustomerId: string | null; joinedAt: string; lastActivityAt: string }
-export interface LedgerEntry { phone: string; delta: number; reason: 'earn' | 'redeem' | 'refund' | 'adjust'; paymentId?: string | null; refundId?: string | null; orderId?: string | null; balanceAfter: number; by: string }
+export interface LedgerEntry { phone: string; delta: number; reason: 'earn' | 'redeem' | 'refund' | 'void' | 'adjust'; paymentId?: string | null; refundId?: string | null; orderId?: string | null; balanceAfter: number; by: string }
 
 export const MEMBERS = 'members';
 export const LEDGER = 'points';
@@ -65,7 +65,7 @@ async function withMember<T>(mid: string, phone: string, fn: () => Promise<T>): 
 
 async function applyDelta(mid: string, phone: string, delta: number, entry: Omit<LedgerEntry, "balanceAfter" | "phone" | "delta">, id: string = crypto.randomUUID()): Promise<Member> {
   const m = (await getMember(mid, phone))!;
-  const lifetimeDelta = entry.reason === 'refund' ? delta : Math.max(0, delta);
+  const lifetimeDelta = entry.reason === 'refund' || entry.reason === 'void' ? delta : Math.max(0, delta);
   const next: Member = { ...m, points: m.points + delta, lifetimePoints: Math.max(0, m.lifetimePoints + lifetimeDelta), lastActivityAt: new Date().toISOString() };
   await getStore().put(MEMBERS, memberId(mid, phone), mid, next, m.joinedAt);
   await getStore().put<LedgerEntry>(LEDGER, id, mid, { phone, delta, balanceAfter: next.points, ...entry });
@@ -85,7 +85,7 @@ async function orderCustomer(mid: string, orderId: string): Promise<{ phone: str
 }
 
 /** Refunds returned by Clover's expanded payment object (amounts are integer cents). */
-interface CloverRefund { id?: string; amount?: number; createdTime?: number }
+interface CloverRefund { id?: string; amount?: number; createdTime?: number; status?: string; voided?: boolean }
 function paymentRefunds(payment: any): CloverRefund[] | null {
   const elements = payment?.refunds?.elements;
   if (elements === undefined) return [];
@@ -95,6 +95,15 @@ function paymentRefunds(payment: any): CloverRefund[] | null {
       !Number.isSafeInteger(Number(refund.amount)) || Number(refund.amount) < 0) return null;
   }
   return elements as CloverRefund[];
+}
+
+/** Only completed, non-voided refunds reduce earned points. */
+function confirmedRefunds(refunds: CloverRefund[]): CloverRefund[] {
+  return refunds.filter((refund) => {
+    if (refund.voided === true) return false;
+    const status = String(refund.status ?? '').toUpperCase();
+    return status !== 'FAIL' && status !== 'PENDING';
+  });
 }
 
 /**
@@ -155,8 +164,10 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
   if (p.json.result && p.json.result !== 'SUCCESS') return { earned: 0, reason: 'payment not successful' };
   const orderId = p.json.order?.id;
   if (!orderId) return { earned: 0, reason: 'no order' };
-  const refunds = paymentRefunds(p.json);
-  if (!refunds) return { earned: 0, reason: 'Clover refund expansion is malformed; points not awarded' };
+  if (String(p.json.result ?? '').toUpperCase() === 'VOIDED' || p.json.voided === true) return { earned: 0, reason: 'payment voided' };
+  const rawRefunds = paymentRefunds(p.json);
+  if (!rawRefunds) return { earned: 0, reason: 'Clover refund expansion is malformed; points not awarded' };
+  const refunds = confirmedRefunds(rawRefunds);
   const who = await orderCustomer(mid, String(orderId));
   if (!who) return { earned: 0, reason: 'no customer phone on the order' };
   const settings = await getSettings(mid);
@@ -192,13 +203,36 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
 }
 
 /** Webhook P UPDATE: reconcile newly recorded partial or full refunds for the original payment. */
+export async function reverseVoidedPayment(mid: string, paymentId: string): Promise<{ reversed: number; reason?: string }> {
+  const store = getStore();
+  const base = await store.get<LedgerEntry>(LEDGER, `${mid}:pay:${paymentId}`);
+  if (!base || base.data.reason !== 'earn' || base.data.delta <= 0) return { reversed: 0, reason: 'no loyalty award to reverse' };
+  return withMember(mid, base.data.phone, async () => {
+    const ledgerId = `${mid}:void:${paymentId}`;
+    if (await store.get<LedgerEntry>(LEDGER, ledgerId)) return { reversed: 0, reason: 'payment void already reconciled' };
+    if (!(await store.claim(`m:${mid}:void:${paymentId}`, Date.now()))) return { reversed: 0, reason: 'payment void already claimed' };
+    const member = await getMember(mid, base.data.phone);
+    if (!member) {
+      await store.deleteKv(`m:${mid}:void:${paymentId}`);
+      return { reversed: 0, reason: 'loyalty member no longer exists' };
+    }
+    const delta = -Math.min(base.data.delta, Math.max(0, member.points));
+    await applyDelta(mid, base.data.phone, delta, {
+      reason: 'void', paymentId, orderId: base.data.orderId ?? null, by: 'Clover',
+    }, ledgerId);
+    return { reversed: -delta };
+  });
+}
+
 export async function reconcileRefundsForPayment(mid: string, paymentId: string): Promise<{ reversed: number; reason?: string }> {
   const p = await cloverGet<any>(mid, mpath(mid, `/payments/${encodeURIComponent(paymentId)}`), { expand: 'order,refunds' });
   if (!p.ok || !p.json) return { reversed: 0, reason: p.error ?? 'payment not readable' };
   const orderId = p.json.order?.id;
   if (!orderId) return { reversed: 0, reason: 'no order' };
-  const refunds = paymentRefunds(p.json);
-  if (!refunds) return { reversed: 0, reason: 'Clover refund expansion is malformed; reconciliation refused' };
+  if (String(p.json.result ?? '').toUpperCase() === 'VOIDED' || p.json.voided === true) return reverseVoidedPayment(mid, paymentId);
+  const rawRefunds = paymentRefunds(p.json);
+  if (!rawRefunds) return { reversed: 0, reason: 'Clover refund expansion is malformed; reconciliation refused' };
+  const refunds = confirmedRefunds(rawRefunds);
   if (!refunds.length) return { reversed: 0 };
   const base = await getStore().get<LedgerEntry>(LEDGER, `${mid}:pay:${paymentId}`);
   if (!base) {
@@ -214,17 +248,22 @@ export async function reconcileRefundsForPayment(mid: string, paymentId: string)
 
 /** Webhook O UPDATE fallback: Clover marks refunded orders REFUNDED/CREDITED/PARTIALLY_REFUNDED. */
 export async function reconcileRefundsForOrder(mid: string, orderId: string): Promise<{ payments: number; reversed: number }> {
+  // Avoid Clover API work for orders that never earned loyalty points.
+  const awards = (await getStore().list<LedgerEntry>(LEDGER, { merchantId: mid, limit: 10_000 }))
+    .map((row) => row.data)
+    .filter((entry) => entry.reason === 'earn' && entry.orderId === orderId && !!entry.paymentId);
+  if (!awards.length) return { payments: 0, reversed: 0 };
   const order = await cloverGet<any>(mid, mpath(mid, `/orders/${encodeURIComponent(orderId)}`), { expand: 'payments,refunds' });
   if (!order.ok || !order.json) return { payments: 0, reversed: 0 };
   const state = String(order.json.paymentState ?? '').toUpperCase();
   const refunds = Array.isArray(order.json.refunds?.elements) ? order.json.refunds.elements : [];
-  if (!['REFUNDED', 'CREDITED', 'PARTIALLY_REFUNDED'].includes(state) && !refunds.length) return { payments: 0, reversed: 0 };
-  const ids = new Set<string>();
-  for (const payment of order.json.payments?.elements ?? []) if (typeof payment?.id === 'string') ids.add(payment.id);
-  for (const refund of refunds) if (typeof refund?.payment?.id === 'string') ids.add(refund.payment.id);
+  if (!['VOIDED', 'REFUNDED', 'CREDITED', 'PARTIALLY_REFUNDED'].includes(state) && !refunds.length) return { payments: 0, reversed: 0 };
+  const ids = new Set(awards.map((entry) => String(entry.paymentId)));
   let reversed = 0;
   for (const id of ids) {
-    const result = await reconcileRefundsForPayment(mid, id);
+    const result = state === 'VOIDED'
+      ? await reverseVoidedPayment(mid, id)
+      : await reconcileRefundsForPayment(mid, id);
     reversed += result.reversed;
   }
   return { payments: ids.size, reversed };
