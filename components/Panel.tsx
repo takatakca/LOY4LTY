@@ -3,6 +3,7 @@ import { maskPhone } from '@/lib/core/phone';
 import type { PageCtx } from '@/lib/core/page';
 import { getSettings, memberSegments, recentLedger, stats } from '@/lib/domain/loyalty';
 import { ApiForm } from './ApiForm';
+import { EnrollmentQr } from './EnrollmentQr';
 import { DeviceKeys } from './DeviceKeys';
 import { Badge, Card, Empty, Stat } from './ui';
 
@@ -32,6 +33,7 @@ export async function Panel({ ctx, section }: { ctx: PageCtx; section: string; q
     }
     case 'rules': return <Rules ctx={ctx} />;
     case 'segments': return <Segments ctx={ctx} />;
+    case 'enrollment': return <EnrollmentQr lang={lang} />;
     case 'devices': return <DeviceKeys merchantId={merchantId!} lang={lang} kind="loyalty" title={pick(lang, 'Appareils (caisse, borne)', 'Devices (register, kiosk)')}
       hint={pick(lang, 'Une clé par appareil qui consulte ou échange des points (C4ISSE, T4CTILE).', 'One key per device that looks up or redeems points (C4ISSE, T4CTILE).')} canManage={ctx.can('account.devices')} />;
     default: return null;
@@ -69,7 +71,13 @@ async function Rules({ ctx }: { ctx: PageCtx }) {
         { name: 'pointsPerDollar', label: pick(lang, 'Points par dollar', 'Points per dollar'), type: 'number', defaultValue: String(s.pointsPerDollar) },
         { name: 'pointValueCents', label: pick(lang, 'Valeur d’un point (¢)', 'Point value (¢)'), type: 'number', defaultValue: String(s.pointValueCents) },
         { name: 'minRedeemPoints', label: pick(lang, 'Minimum pour échanger', 'Minimum to redeem'), type: 'number', defaultValue: String(s.minRedeemPoints) },
-      ]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Règles enregistrées.', 'Rules saved.')} />
+        { name: 'rewardTiers', label: pick(lang, 'Paliers de récompenses (JSON)', 'Reward tiers (JSON)'), type: 'textarea', defaultValue: JSON.stringify(s.rewardTiers, null, 2), placeholder: '[{"id":"silver","name":"Argent","minLifetimePoints":500,"description":"Récompenses Argent"}]' },
+        { name: 'stampEnabled', label: pick(lang, 'Carte à tampons', 'Stamp card'), type: 'select', options: [{ value: 'false', label: pick(lang, 'Désactivée', 'Disabled') }, { value: 'true', label: pick(lang, 'Activée', 'Enabled') }], defaultValue: String(s.stampCard.enabled) },
+        { name: 'stampsRequired', label: pick(lang, 'Achats pour compléter une carte', 'Purchases to complete a card'), type: 'number', defaultValue: String(s.stampCard.stampsRequired) },
+        { name: 'stampRewardPoints', label: pick(lang, 'Points bonus par carte', 'Bonus points per card'), type: 'number', defaultValue: String(s.stampCard.rewardPoints) },
+        { name: 'stampTitle', label: pick(lang, 'Nom de la carte', 'Card title'), type: 'text', defaultValue: s.stampCard.title },
+      ]} submit={pick(lang, 'Enregistrer', 'Save')} done={pick(lang, 'Règles, paliers et carte enregistrés.', 'Rules, tiers and stamp card saved.')} />
+      <p className="muted small">{pick(lang, 'Les paliers sont calculés sur les points gagnés à vie. Les cartes ajoutent un tampon par paiement admissible unique ; un remboursement intégral retire le tampon. Les règles de carte sont verrouillées dès le premier tampon émis.', 'Reward tiers are based on lifetime points earned. Stamp cards add one stamp per eligible unique payment; a full refund removes the stamp. Stamp rules lock after the first stamp is issued.')}</p>
     </Card>
   );
 }
