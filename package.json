@@ -2,7 +2,7 @@
   "name": "loy4lty-by-takatak",
   "version": "0.1.0",
   "private": true,
-  "description": "LOY4LTY by TAKATAK \u2014 Clover App Market app, TAKATAK Suite",
+  "description": "LOY4LTY by TAKATAK — Clover App Market app, TAKATAK Suite",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -15,7 +15,8 @@
     "next": "16.4.6",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "pg": "^8.16.0"
+    "pg": "^8.16.0",
+    "qrcode-svg": "1.1.0"
   },
   "devDependencies": {
     "@types/node": "^26.1.0",
