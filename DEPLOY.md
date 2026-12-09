@@ -162,3 +162,31 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 8. Matt vérifie le statut App Market de `WX0Y6313JX1TY`. Historique Drive : PENDING / UNDER REVIEW au 2026-11-13 seulement ; aucun statut actuel certifié. Aucune modification de fiche, réponse au réviseur ou nouvelle soumission sans son approbation explicite.
 9. Confirmer la raison sociale exacte de l'exploitant et approuver les textes légaux avant publication finale.
 
+
+
+## 9. Lot parité Loyalzoo — QR, paliers et cartes à tampons (branche PR #7)
+
+### 9.1 Inscription par QR
+
+- Le tableau de bord Premium → **Inscription QR** appelle `POST /api/loyalty/enrollment` (session marchande + permission `loyalty.settings`). Chaque génération crée un jeton aléatoire dont seul le hash est stocké en PostgreSQL/KV ; le QR SVG est généré localement, sans service QR tiers.
+- L'URL publique est `/join/{merchantId}?token=...`. Le client saisit son téléphone et accepte explicitement le programme et la politique de confidentialité. Ce consentement n'est pas un consentement marketing.
+- `POST /api/public/loyalty/enrollment` valide le jeton, le marchand actif et le téléphone ; la preuve de consentement (date, version et source `receipt_qr`) est conservée dans le profil membre.
+- Renouveler le QR invalide immédiatement les anciens exemplaires. Protéger les impressions et retirer les anciens QR après rotation.
+- **Limite d'intégration :** le QR SVG est prêt à imprimer, mais l'ajout automatique au gabarit ou au flux d'impression des reçus Clover n'est pas implémenté. Le marchand doit l'insérer via un mécanisme de reçu pris en charge par son appareil/compte Clover. Aucun parcours d'impression n'est LIVE-certifié.
+
+### 9.2 Paliers de récompenses client
+
+- Réglage Premium → Règles : `rewardTiers` (JSON, maximum 8), chaque palier contient `id`, `name`, `minLifetimePoints` et `description` facultative.
+- Le palier affiché est le plus élevé dont le seuil est inférieur ou égal aux points gagnés à vie. Les échanges et remboursements affectent le solde, mais le calcul du palier utilise `lifetimePoints`.
+- Aucun palier par défaut ni avantage monétaire n'est inventé : le marchand configure les seuils et descriptions. Les bénéfices ne sont pas automatiquement appliqués comme remise Clover.
+
+### 9.3 Cartes à tampons
+
+- Réglage Premium → Règles : activer/désactiver, objectif (2–30 paiements), bonus en points (1–100 000) et titre.
+- Un paiement Clover confirmé attribue au plus un tampon, identifié de façon idempotente par l'ID du paiement. À l'objectif, un bonus de points est ajouté une seule fois et le compteur de la carte repart à zéro.
+- Un remboursement intégral ou un paiement void retire le tampon lié au paiement ; si ce retrait annule une carte complétée, le bonus est renversé dans la limite du solde de points disponible (jamais de solde négatif). Un remboursement partiel ne retire pas le tampon.
+- Les règles de la carte sont verrouillées après le premier tampon émis afin d'éviter de recalculer rétroactivement les cartes existantes. Prévoir une campagne neuve/une fonction d'archivage avant d'autoriser l'édition en production.
+
+### 9.4 État de livraison
+
+Ces fonctions sont du code de la branche PR #7 seulement. Pas de merge, pas de déploiement, pas de configuration Coolify ni de transaction Clover LIVE dans ce lot. Les essais unitaires et la CI doivent être verts sur le dernier SHA avant la relève ; le QR imprimé et les parcours Clover réels restent à accepter par le propriétaire sur un marchand LIVE autorisé. Le marchand `RNVTBYMCKXEJ1` reste strictement en lecture seule.
