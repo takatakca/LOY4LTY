@@ -2,7 +2,7 @@
 
 > **DRAFT — to be approved by Matt before publication. This text is not legal advice.**
 
-**Draft last updated:** October 24, 2026
+**Draft last updated:** December 9, 2026
 **Publisher:** TAKATAK ("TAKATAK Fidélité", the "App"), operated by TAKATAK Marketing, Montreal, Quebec, Canada. *(Exact legal entity name: to be confirmed by Matt.)*
 
 ## 1. Who does what
@@ -34,6 +34,10 @@ We do **not** use your information for third-party advertising, and we **never s
 
 By entering your phone number on the loyalty screen, you consent to the creation of an account and to the processing described in this policy. You may withdraw your consent and close your account at any time by contacting the merchant or us (see Section 9); closing the account forfeits unredeemed points unless the merchant decides otherwise.
 
+### Cookies, similar technologies and tracking
+
+The App uses only cookies that are strictly necessary for its operation, including secure session management and the language preference. The App does not intentionally load advertising or analytics cookies or non-essential tracking technologies. If a non-essential technology is introduced later, it will be blocked until express consent is obtained and users will be able to withdraw that consent. Withdrawal does not disable cookies strictly necessary for authentication and security.
+
 ## 5. Disclosure and hosting
 
 - Your information is processed in Clover (Fiserv) systems when the App reads your orders, payments and Clover customer profile, and in TAKATAK's hosting infrastructure for the points ledger.
@@ -63,7 +67,7 @@ To exercise a right, contact the merchant or our Privacy Officer (Section 9).
 
 ## 9. Privacy Officer
 
-TAKATAK — Privacy Officer (Responsable de la protection des renseignements personnels)
+Pierre Lévesque — Privacy Officer (Responsable de la protection des renseignements personnels) for TAKATAK
 Email: takatak.ca@gmail.com
 Phone: +1 450-999-4999
 Montreal, Quebec, Canada
