@@ -35,8 +35,8 @@ Loyalzoo is a direct competitor because it offers points-based and stamp-card lo
 | Order discount redemption | Built in code; requires authorized merchant acceptance | Not live-certified |
 | Refund reversal | Added in this finalization branch; not yet merged/deployed | Parity work in progress |
 | Smart Groups | Added in this finalization branch: new, active, at-risk, dormant, top 10% lifetime points | Parity work in progress |
-| Tiered rewards / stamp cards | Not implemented | Gap |
-| Receipt QR self-enrollment | Not implemented | Gap |
+| Tiered rewards | Configurable by lifetime points in PR #7; benefit application is merchant-defined and not automatically discounted | Partial parity |\n| Stamp cards | One stamp per confirmed payment, idempotent; full refund/void reverses stamp and completed-card bonus; rules lock after first stamp | Partial parity |
+| Receipt QR self-enrollment | Revocable token, locally generated SVG, public phone enrollment with program consent; manual receipt insertion only, no automatic Clover receipt-template integration | Partial parity |
 | Customer-facing self-check-in | Not implemented as a customer UI | Gap |
 | SMS/email/push campaigns | Not implemented; email policy is SMTP only and no external send is authorized | Gap; do not enable without consent, owner authorization and provider setup |
 | Multi-location shared balance | Current ledger is scoped per Clover merchant | Cross-location aggregation needs an explicit trusted merchant-group design |
@@ -56,9 +56,10 @@ The view is read-only, merchant-scoped, and sends no messages. It does not depen
 
 ## Not implemented yet (deliberate release gates)
 
-- **Receipt QR enrollment and customer self-check-in:** requires a supported customer-facing Clover surface or a secure customer web enrollment flow. Do not advertise it until consent, token scope, anti-abuse controls and a real Clover device path are implemented and live-verified.
+- **Automatic QR printing on Clover receipts:** the local SVG and secure public enrollment page exist in PR #7, but the QR is not injected into Clover's receipt template or print flow. The merchant must add it through a supported Clover receipt mechanism; validate on a real supported device before claiming automatic receipt parity.
 - **Marketing automation:** requires merchant-approved content, opt-in/consent records, unsubscribe handling, rate limits and a configured SMTP-only email path. No campaign sends are made by this work.
-- **Tiered rewards / stamps:** needs a precise earn/redeem rules model, expiry policy and merchant-facing controls before it can safely alter balances.
+- **Advanced tier benefits and reward expiry:** the current tier is descriptive and based on lifetime points; automatic discount benefits, expiry, redemption catalog and tier-specific offers remain to be implemented.
+- **Stamp-card campaign lifecycle:** current settings lock after first stamp; archive/reset/new campaign management and campaign expiry remain gaps.
 - **Cross-location programs:** must not merge unrelated Clover merchants. Requires an explicit merchant-group ownership map and owner authorization.
 
 ## Decision
