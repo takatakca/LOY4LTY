@@ -47,7 +47,7 @@ export default async function JoinPage({ params, searchParams }: {
   }[lang];
   const privacy = lang === 'fr' ? '/legal/confidentialite' : '/legal/privacy';
   return (
-    <main className="public">
+    <main className="public" lang={lang}>
       <PublicLanguageSwitch lang={lang} />
       <section className="hero">
         <p className="eyebrow">TAKATAK · LOY4LTY</p>
