@@ -35,7 +35,8 @@ Loyalzoo is a direct competitor because it offers points-based and stamp-card lo
 | Order discount redemption | Built in code; requires authorized merchant acceptance | Not live-certified |
 | Refund reversal | Added in this finalization branch; not yet merged/deployed | Parity work in progress |
 | Smart Groups | Added in this finalization branch: new, active, at-risk, dormant, top 10% lifetime points | Parity work in progress |
-| Tiered rewards | Configurable by lifetime points in PR #7; benefit application is merchant-defined and not automatically discounted | Partial parity |\n| Stamp cards | One stamp per confirmed payment, idempotent; full refund/void reverses stamp and completed-card bonus; rules lock after first stamp | Partial parity |
+| Tiered rewards | Configurable by lifetime points in PR #7; benefit application is merchant-defined and not automatically discounted | Partial parity |
+| Stamp cards | One stamp per confirmed payment, idempotent; full refund/void reverses stamp and completed-card bonus; rules lock after first stamp | Partial parity |
 | Receipt QR self-enrollment | Revocable token, locally generated SVG, public phone enrollment with program consent; manual receipt insertion only, no automatic Clover receipt-template integration | Partial parity |
 | Customer-facing self-check-in | Not implemented as a customer UI | Gap |
 | SMS/email/push campaigns | Not implemented; email policy is SMTP only and no external send is authorized | Gap; do not enable without consent, owner authorization and provider setup |
