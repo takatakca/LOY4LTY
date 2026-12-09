@@ -96,16 +96,13 @@ describe('earning', () => {
   it('uses the Clover order UPDATE as a refund reconciliation fallback', async () => {
     await earnFromPayment(MID, 'PAY000000001');
     payment.refunds = { elements: [{ id: 'REFUND000004', amount: 2875, createdTime: 2 }] };
-    calls = fakeClover([(u) => {
-      if (u.pathname.endsWith('/payments/PAY000000001')) return payment;
-      if (u.pathname.endsWith('/orders/ORDER0000001')) return {
-        id: 'ORDER0000001', paymentState: 'REFUNDED', customers: { elements: [{ id: 'CUST00000001' }] },
-        payments: { elements: [{ id: 'PAY000000001' }] },
-        refunds: { elements: [{ id: 'REFUND000004', amount: 2875, payment: { id: 'PAY000000001' } }] },
-      };
-      if (u.pathname.endsWith('/customers/CUST00000001')) return { id: 'CUST00000001', firstName: 'Ana', phoneNumbers: { elements: [{ phoneNumber: '(514) 555-0101' }] } };
-      return undefined;
-    }]);
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
+      const url = new URL(String(input));
+      const payload = url.pathname.endsWith('/orders/ORDER0000001')
+        ? { id: 'ORDER0000001', paymentState: 'REFUNDED', refunds: { elements: [{ id: 'REFUND000004', amount: 2875, payment: { id: 'PAY000000001' } }] } }
+        : url.pathname.endsWith('/payments/PAY000000001') ? payment : {};
+      return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+    }));
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'O', objectId: 'ORDER0000001', type: 'UPDATE', ts: 2 });
     expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
   });
