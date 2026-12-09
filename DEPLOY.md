@@ -131,3 +131,34 @@ La page publique `/` répond HTTP 200. Cette vérification ne prouve ni une inst
 4. **App Market** — vérifier le statut actuel de `WX0Y6313JX1TY` dans le portail. La dernière preuve Drive relue indique PENDING au 2026-11-13 ; ne pas répondre à Clover, modifier une fiche soumise ou relancer une soumission sans l'approbation spécifique de Matt.
 
 Aucun de ces gestes n'a été exécuté par cette reprise.
+
+
+## 8. Reprise de finalisation — 2026-12-09 (PR #7)
+
+La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conservée. Les modifications de cette passe ajoutent :
+
+- Réconciliation des remboursements partiels/complets avec filtrage des refunds `FAIL`, `PENDING` et `voided`.
+- Renversement idempotent des points lorsque le paiement Clover est `VOIDED` ou qu'un événement `P DELETE` est reçu.
+- Événements `O UPDATE` ignorés avant tout appel Clover si aucune écriture de points LOY4LTY ne référence la commande.
+- Tests de régression associés et libellé distinct « Annulé / Voided » dans le registre d'activité.
+- Politique de confidentialité FR/EN : cookies strictement nécessaires uniquement, pas de traceurs non essentiels chargés par l'application, et Pierre Lévesque nommé responsable de la protection des renseignements personnels. Les textes restent des brouillons, pas une approbation juridique.
+
+**Preuve de code ≠ preuve LIVE.** Ces changements ne sont pas fusionnés ni déployés par cette passe. Les étapes de production ci-dessous restent obligatoires.
+
+### 8.1 Garde-fous partagés
+
+- Le sélecteur FR/EN/ES (défaut navigateur, choix mémorisé) et la bulle d'aide discrète en bas à droite appartiennent au kit partagé des neuf applications. Ne pas modifier les fichiers partagés dans LOY4LTY seul ; préparer une livraison coordonnée identique aux neuf dépôts.
+- La page publique actuelle est une page d'installation/connexion marchande Clover. Elle ne propose pas d'inscription client autonome ; le pop-up d'inscription client n'est donc pas applicable à ce parcours. Aucun montant de rabais nouveau client n'est documenté dans les notes LOY4LTY.
+
+### 8.2 Portes de production restantes
+
+1. CI complète verte sur le dernier SHA de PR #7 : Node 22, typecheck, tests et build.
+2. Revue et fusion de PR #7 par Matt ; aucun agent ne fusionne dans `main`.
+3. Déploiement Coolify normal sur le commit fusionné, sans changer les clés Clover existantes.
+4. Matt configure `CLOVER_WEBHOOK_AUTH` dans Coolify à partir du code déjà vérifié dans Clover ; ne pas le régénérer ni le transmettre dans GitHub/Drive/chat.
+5. Vérifier `/api/health` : HTTP 200, `storageMode: postgres`, `missing: []`, SHA exact et suite Food Hub selon la configuration réellement activée.
+6. Matt autorise un marchand Clover de production non protégé ; effectuer l'acceptation LIVE du paiement, de l'annulation/void, du remboursement partiel/complet, du renversement des points, de l'échange, de l'idempotence et de la persistance après redémarrage.
+7. Garder `RNVTBYMCKXEJ1` strictement en lecture seule.
+8. Matt vérifie le statut App Market de `WX0Y6313JX1TY`. Historique Drive : PENDING / UNDER REVIEW au 2026-11-13 seulement ; aucun statut actuel certifié. Aucune modification de fiche, réponse au réviseur ou nouvelle soumission sans son approbation explicite.
+9. Confirmer la raison sociale exacte de l'exploitant et approuver les textes légaux avant publication finale.
+
