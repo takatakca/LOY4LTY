@@ -78,6 +78,8 @@ describe('earning', () => {
       { id: 'REFUNDFAIL0001', amount: 1000, status: 'FAIL', createdTime: 1 },
       { id: 'REFUNDPEND001', amount: 1000, status: 'PENDING', createdTime: 2 },
       { id: 'REFUNDVOID001', amount: 1000, status: 'SUCCESS', voided: true, createdTime: 3 },
+      { id: 'REFUNDCANCEL001', amount: 1000, status: 'CANCELLED', createdTime: 4 },
+      { id: 'REFUNDVOID002', amount: 1000, status: 'VOIDED', createdTime: 5 },
     ] };
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 4 });
     expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
