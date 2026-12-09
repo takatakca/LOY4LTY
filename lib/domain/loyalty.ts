@@ -90,7 +90,7 @@ export async function saveSettings(mid: string, s: Partial<LoyaltySettings>): Pr
   const stampChanged = JSON.stringify(current.stampCard) !== JSON.stringify(next.stampCard);
   if (stampChanged) {
     const events = await getStore().list<StampEvent>('stamp_events', { merchantId: mid, limit: 10_000 });
-    if (events.some((row) => row.data.active)) {
+    if (events.length >= 10_000 || events.some((row) => row.data.active)) {
       return { ok: false, error: 'Stamp rules are locked after the first stamp is issued. Finish or retire the current campaign before changing them.' };
     }
   }
@@ -377,7 +377,7 @@ export async function recentLedger(mid: string, limit = 20): Promise<LedgerEntry
 const stampCardId = (mid: string, phone: string) => `${mid}:${phone}`;
 const stampEventId = (mid: string, paymentId: string) => `${mid}:${paymentId}`;
 
-async function refreshStampCard(mid: string, phone: string, paymentId: string, reverse: boolean): Promise<void> {
+async function refreshStampCard(mid: string, phone: string, paymentId: string): Promise<void> {
   const settings = await getSettings(mid);
   const config = settings.stampCard;
   if (!config.enabled) return;
@@ -414,7 +414,6 @@ async function refreshStampCard(mid: string, phone: string, paymentId: string, r
     title: config.title,
     updatedAt: new Date().toISOString(),
   });
-  void reverse;
 }
 
 /** One stamp per successful, non-fully-refunded payment. The payment ID is the idempotency key. */
@@ -428,7 +427,7 @@ async function applyStampForPayment(mid: string, phone: string, paymentId: strin
   await store.put<StampEvent>('stamp_events', id, mid, {
     phone, paymentId, active: true, at: new Date().toISOString(),
   });
-  await refreshStampCard(mid, phone, paymentId, false);
+  await refreshStampCard(mid, phone, paymentId);
 }
 
 /** A full refund or void removes its payment's stamp and reverses a card reward if that threshold is lost. */
@@ -438,7 +437,7 @@ async function reverseStampForPayment(mid: string, phone: string, paymentId: str
   const event = await store.get<StampEvent>('stamp_events', id);
   if (!event?.data.active || event.data.phone !== phone) return;
   await store.put<StampEvent>('stamp_events', id, mid, { ...event.data, active: false });
-  await refreshStampCard(mid, phone, paymentId, true);
+  await refreshStampCard(mid, phone, paymentId);
 }
 
 export async function memberLoyaltyStatus(mid: string, phone: string): Promise<{
