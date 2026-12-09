@@ -7,7 +7,7 @@
 
 ## Ce que fait l'app
 
-Fidélité par numéro de téléphone : points crédités après paiement Clover confirmé (défaut : 1 point par dollar), échange en rabais sur la commande et registre détenu par TAKATAK, clé = téléphone. Le parcours courant exige que le client Clover attaché à la commande ait un numéro de téléphone. La réconciliation des remboursements complets et partiels est ajoutée dans la branche de finalisation du 2026-12-06 ; elle doit être fusionnée et déployée avant d’être considérée active en production.
+Fidélité par numéro de téléphone : points crédités après paiement Clover confirmé (défaut : 1 point par dollar), échange en rabais sur la commande et registre détenu par TAKATAK, clé = téléphone. Le parcours courant exige que le client Clover attaché à la commande ait un numéro de téléphone. La réconciliation des remboursements complets et partiels, des paiements annulés/voidés et des remboursements échoués, en attente ou annulés est travaillée dans la branche de finalisation PR #7 ; elle doit être fusionnée, déployée et acceptée sur un marchand Clover LIVE autorisé avant d’être considérée active en production.
 
 ## Paliers (doctrine de prix de Matt, 2026-10-28)
 
@@ -54,7 +54,7 @@ Application Next.js 16 qui fonctionne (tests verts, build OK). Mise en ligne : `
 - Registre de points par téléphone (E.164) ; inscription automatique depuis le client Clover de la commande
 - Points crédités une seule fois par paiement Clover confirmé (webhook P), sur le montant avant taxes, pourboire exclu
 - Échange : rabais posé sur la commande Clover avant paiement, une fois par commande
-- Réconciliation des remboursements Clover complets et partiels via les objets refund de Payments / Orders, avec une écriture par ID de remboursement et traitement des événements `P UPDATE` / `O UPDATE` (branche de finalisation, non encore déployée)
+- Réconciliation des remboursements Clover complets et partiels via les objets refund de Payments / Orders, avec une écriture par ID de remboursement, exclusion des remboursements `FAIL`, `PENDING` ou `voided`, renversement idempotent des paiements `VOIDED` et événements `P CREATE` / `P UPDATE` / `P DELETE` / `O UPDATE` (branche PR #7, non encore déployée)
 - Règles (points par $, valeur du point, minimum) en Premium ; événements Suite `loy4lty.points_awarded` / `points_redeemed`
 - Groupes intelligents VIP calculés depuis l’activité enregistrée : nouveaux, actifs, à risque, inactifs et top 10 % des points à vie (branche de finalisation, non encore déployée)
 
@@ -62,7 +62,10 @@ Application Next.js 16 qui fonctionne (tests verts, build OK). Mise en ligne : `
 - Saisie du téléphone directement dans le parcours de paiement Clover / T4CTILE : nécessite une intégration d’appareil compatible et une validation réelle du parcours.
 - `CLOVER_WEBHOOK_AUTH` manquant en production ; le point de santé signale cette variable manquante.
 - Food Hub bridge désactivé en production (`suite: off`) ; nécessite la configuration serveur dédiée des deux côtés et un marchand installé/actif autorisé.
-- Installation marchand, réception de vrais événements Clover, remboursements et persistance à vérifier en production après configuration propriétaire.
+- CI Node 22 (typecheck, tests et build) à revalider sur le dernier commit de PR #7 ; fusion par Matt seulement.
+- Installation marchand, réception de vrais événements Clover, paiement, annulation, remboursements et persistance à vérifier en production après configuration propriétaire.
+- Loi 25 : textes de confidentialité FR/EN mis à jour dans la branche avec Pierre Lévesque nommé comme responsable ; ils restent des brouillons jusqu’à confirmation de la raison sociale et approbation propriétaire. Le code n’a pas de traceur analytique/publicitaire ajouté ; cookies essentiels de session et de préférence de langue seulement.
+- Kit partagé : le sélecteur FR/EN/ES et la bulle d’aide mobile relèvent des fichiers communs aux neuf apps et ne doivent pas être modifiés dans ce seul dépôt. Ils restent à livrer en lot coordonné. La page publique LOY4LTY est une page d’installation marchande Clover, pas un formulaire d’inscription client ; le pop-up nouveau client n’est donc pas applicable à ce parcours. Aucun montant de rabais n’est documenté.
 - Statut final Clover App Market à relire ; la dernière preuve Drive disponible indique PENDING au 2026-11-13.
 
 **Développer :** `npm install` · `npm run dev` · `npm run typecheck` · `npm test` · `npm run build`. Règles pour
