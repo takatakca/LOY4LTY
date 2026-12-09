@@ -11,10 +11,37 @@ import { customerRef, normalizePhone } from '../core/phone';
 import { getStore } from '../core/store';
 import { emitSuite } from '../suite';
 
-export interface LoyaltySettings { pointsPerDollar: number; pointValueCents: number; minRedeemPoints: number }
-export const DEFAULT_SETTINGS: LoyaltySettings = { pointsPerDollar: 1, pointValueCents: 5, minRedeemPoints: 100 };
-export interface Member { phone: string; name: string | null; points: number; lifetimePoints: number; cloverCustomerId: string | null; joinedAt: string; lastActivityAt: string }
-export interface LedgerEntry { phone: string; delta: number; reason: 'earn' | 'redeem' | 'refund' | 'void' | 'adjust'; paymentId?: string | null; refundId?: string | null; orderId?: string | null; balanceAfter: number; by: string }
+export interface RewardTier { id: string; name: string; minLifetimePoints: number; description?: string }
+export interface StampCardSettings { enabled: boolean; stampsRequired: number; rewardPoints: number; title: string }
+export interface LoyaltySettings {
+  pointsPerDollar: number;
+  pointValueCents: number;
+  minRedeemPoints: number;
+  rewardTiers: RewardTier[];
+  stampCard: StampCardSettings;
+}
+export const DEFAULT_SETTINGS: LoyaltySettings = {
+  pointsPerDollar: 1,
+  pointValueCents: 5,
+  minRedeemPoints: 100,
+  rewardTiers: [],
+  stampCard: { enabled: false, stampsRequired: 10, rewardPoints: 50, title: 'Carte fidélité' },
+};
+export interface Member {
+  phone: string; name: string | null; points: number; lifetimePoints: number;
+  cloverCustomerId: string | null; joinedAt: string; lastActivityAt: string;
+  programConsentAt?: string; programConsentVersion?: string; programConsentSource?: string;
+}
+export interface LedgerEntry {
+  phone: string; delta: number;
+  reason: 'earn' | 'redeem' | 'refund' | 'void' | 'stamp_reward' | 'stamp_refund' | 'adjust';
+  paymentId?: string | null; refundId?: string | null; orderId?: string | null; balanceAfter: number; by: string;
+}
+export interface StampCardState {
+  phone: string; stamps: number; completedCards: number; stampsRequired: number;
+  rewardPoints: number; title: string; updatedAt: string;
+}
+interface StampEvent { phone: string; paymentId: string; active: boolean; at: string }
 
 export const MEMBERS = 'members';
 export const LEDGER = 'points';
@@ -22,14 +49,51 @@ const memberId = (mid: string, phone: string) => `${mid}:${phone}`;
 const settingsKey = (mid: string) => `m:${mid}:loyalty:settings`;
 
 export async function getSettings(mid: string): Promise<LoyaltySettings> {
-  return { ...DEFAULT_SETTINGS, ...((await getStore().getKv<Partial<LoyaltySettings>>(settingsKey(mid))) ?? {}) };
+  const saved = (await getStore().getKv<Partial<LoyaltySettings>>(settingsKey(mid))) ?? {};
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    rewardTiers: Array.isArray(saved.rewardTiers) ? saved.rewardTiers : DEFAULT_SETTINGS.rewardTiers,
+    stampCard: { ...DEFAULT_SETTINGS.stampCard, ...(saved.stampCard ?? {}) },
+  };
 }
 
 export async function saveSettings(mid: string, s: Partial<LoyaltySettings>): Promise<{ ok: true; settings: LoyaltySettings } | { ok: false; error: string }> {
-  const next = { ...(await getSettings(mid)), ...s };
+  const current = await getSettings(mid);
+  const next: LoyaltySettings = {
+    ...current,
+    ...s,
+    rewardTiers: s.rewardTiers ?? current.rewardTiers,
+    stampCard: { ...current.stampCard, ...(s.stampCard ?? {}) },
+  };
   if (!(next.pointsPerDollar > 0 && next.pointsPerDollar <= 100)) return { ok: false, error: 'Points per dollar: 0.01 to 100.' };
   if (!Number.isInteger(next.pointValueCents) || next.pointValueCents < 1 || next.pointValueCents > 1000) return { ok: false, error: 'Point value: 1 to 1000 cents.' };
   if (!Number.isInteger(next.minRedeemPoints) || next.minRedeemPoints < 1 || next.minRedeemPoints > 100_000) return { ok: false, error: 'Minimum to redeem: 1 to 100 000 points.' };
+  if (!Array.isArray(next.rewardTiers) || next.rewardTiers.length > 8) return { ok: false, error: 'Configure at most 8 reward tiers.' };
+  const ids = new Set<string>();
+  const thresholds = new Set<number>();
+  for (const tier of next.rewardTiers) {
+    if (!/^[a-z0-9_-]{1,24}$/.test(tier.id) || ids.has(tier.id) ||
+      !tier.name?.trim() || tier.name.trim().length > 30 ||
+      !Number.isSafeInteger(tier.minLifetimePoints) || tier.minLifetimePoints < 0 || tier.minLifetimePoints > 10_000_000 ||
+      (tier.description ?? '').length > 120 || thresholds.has(tier.minLifetimePoints)) {
+      return { ok: false, error: 'Each reward tier needs a unique ID, name and lifetime-points threshold.' };
+    }
+    ids.add(tier.id); thresholds.add(tier.minLifetimePoints);
+  }
+  if (typeof next.stampCard.enabled !== 'boolean' ||
+      !Number.isInteger(next.stampCard.stampsRequired) || next.stampCard.stampsRequired < 2 || next.stampCard.stampsRequired > 30 ||
+      !Number.isInteger(next.stampCard.rewardPoints) || next.stampCard.rewardPoints < 1 || next.stampCard.rewardPoints > 100_000 ||
+      !next.stampCard.title.trim() || next.stampCard.title.length > 40) {
+    return { ok: false, error: 'Stamp card: goal 2–30, reward 1–100000 points, title up to 40 characters.' };
+  }
+  const stampChanged = JSON.stringify(current.stampCard) !== JSON.stringify(next.stampCard);
+  if (stampChanged) {
+    const events = await getStore().list<StampEvent>('stamp_events', { merchantId: mid, limit: 10_000 });
+    if (events.some((row) => row.data.active)) {
+      return { ok: false, error: 'Stamp rules are locked after the first stamp is issued. Finish or retire the current campaign before changing them.' };
+    }
+  }
   await getStore().setKv(settingsKey(mid), next);
   return { ok: true, settings: next };
 }
@@ -65,7 +129,7 @@ async function withMember<T>(mid: string, phone: string, fn: () => Promise<T>): 
 
 async function applyDelta(mid: string, phone: string, delta: number, entry: Omit<LedgerEntry, "balanceAfter" | "phone" | "delta">, id: string = crypto.randomUUID()): Promise<Member> {
   const m = (await getMember(mid, phone))!;
-  const lifetimeDelta = entry.reason === 'refund' || entry.reason === 'void' ? delta : Math.max(0, delta);
+  const lifetimeDelta = ['refund', 'void', 'stamp_refund'].includes(entry.reason) ? delta : Math.max(0, delta);
   const next: Member = { ...m, points: m.points + delta, lifetimePoints: Math.max(0, m.lifetimePoints + lifetimeDelta), lastActivityAt: new Date().toISOString() };
   await getStore().put(MEMBERS, memberId(mid, phone), mid, next, m.joinedAt);
   await getStore().put<LedgerEntry>(LEDGER, id, mid, { phone, delta, balanceAfter: next.points, ...entry });
@@ -193,6 +257,7 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
       mid, paymentId, String(orderId), who.phone, awarded,
       Number(p.json.amount) || 0, refunds,
     );
+    if (reconciled.netPoints > 0) await applyStampForPayment(mid, who.phone, paymentId);
     const member = await getMember(mid, who.phone);
     if (!existing) await emitSuite('points_awarded', {
       merchantId: mid, customerRef: customerRef(mid, who.phone),
@@ -220,6 +285,7 @@ export async function reverseVoidedPayment(mid: string, paymentId: string): Prom
     await applyDelta(mid, base.data.phone, delta, {
       reason: 'void', paymentId, orderId: base.data.orderId ?? null, by: 'Clover',
     }, ledgerId);
+    await reverseStampForPayment(mid, base.data.phone, paymentId);
     return { reversed: -delta };
   });
 }
@@ -239,10 +305,17 @@ export async function reconcileRefundsForPayment(mid: string, paymentId: string)
     const earned = await earnFromPayment(mid, paymentId);
     return { reversed: 0, reason: earned.reason ?? 'original payment award reconciled' };
   }
-  const result = await withMember(mid, base.data.phone, () => applyPaymentRefunds(
-    mid, paymentId, String(orderId), base.data.phone, base.data.delta,
-    Number(p.json.amount) || 0, refunds,
-  ));
+  const paymentAmount = Number(p.json.amount) || 0;
+  const totalRefunded = refunds.reduce((sum, refund) => sum + (Number(refund.amount) || 0), 0);
+  const result = await withMember(mid, base.data.phone, async () => {
+    const applied = await applyPaymentRefunds(
+      mid, paymentId, String(orderId), base.data.phone, base.data.delta, paymentAmount, refunds,
+    );
+    if (paymentAmount > 0 && totalRefunded >= paymentAmount) {
+      await reverseStampForPayment(mid, base.data.phone, paymentId);
+    }
+    return applied;
+  });
   return { reversed: result.reversedPoints };
 }
 
