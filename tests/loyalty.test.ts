@@ -1,6 +1,8 @@
 // LOY4LTY: points from confirmed Clover payments (once), redeem as a Clover discount (once per order), rules.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { earnFromPayment, enroll, getMember, redeem, saveSettings, stats } from '@/lib/domain/loyalty';
+import { earnFromPayment, enroll, getMember, memberLoyaltyStatus, redeem, reconcileRefundsForPayment, saveSettings, stats } from '@/lib/domain/loyalty';
+import { createEnrollmentToken, enrollFromQr, verifyEnrollmentToken } from '@/lib/domain/enrollment';
+import QRCode from 'qrcode-svg';
 import { hooks } from '@/lib/domain';
 import { connect, fakeClover, MID } from './helpers';
 
@@ -130,5 +132,72 @@ describe('redeeming', () => {
   it('refuses bad rules and bad phones', async () => {
     expect(await saveSettings(MID, { pointValueCents: 0 })).toMatchObject({ ok: false });
     expect(await enroll(MID, '123')).toMatchObject({ ok: false });
+  });
+});
+
+
+describe('QR enrollment, reward tiers and stamp cards', () => {
+  it('generates a local SVG QR, requires program consent, and revokes older enrollment links', async () => {
+    const token = await createEnrollmentToken(MID);
+    expect(await verifyEnrollmentToken(MID, token)).toBe(true);
+    const svg = new QRCode({ content: `https://loy4lty.example/join/${MID}?token=${token}`, width: 256, height: 256 }).svg();
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('</svg>');
+
+    expect(await enrollFromQr(MID, token, '5145550123', 'Sam', false)).toMatchObject({ ok: false });
+    const joined = await enrollFromQr(MID, token, '5145550123', 'Sam', true);
+    expect(joined).toMatchObject({ ok: true, created: true, member: {
+      phone: '+15145550123',
+      programConsentVersion: 'LOY4LTY-QR-2026-12-09',
+      programConsentSource: 'receipt_qr',
+    } });
+    const rotated = await createEnrollmentToken(MID);
+    expect(await verifyEnrollmentToken(MID, token)).toBe(false);
+    expect(await verifyEnrollmentToken(MID, rotated)).toBe(true);
+  });
+
+  it('assigns the highest configured reward tier from lifetime points, not current balance', async () => {
+    await saveSettings(MID, { rewardTiers: [
+      { id: 'silver', name: 'Argent', minLifetimePoints: 20, description: 'Avantages Argent' },
+      { id: 'gold', name: 'Or', minLifetimePoints: 100, description: 'Avantages Or' },
+    ] });
+    await earnFromPayment(MID, 'PAY000000001');
+    const status = await memberLoyaltyStatus(MID, '+15145550101');
+    expect(status.rewardTier).toMatchObject({ id: 'silver', name: 'Argent', minLifetimePoints: 20 });
+  });
+
+  it('awards one stamp per payment, grants the completed-card bonus once, and reverses it on a full refund', async () => {
+    await saveSettings(MID, { stampCard: { enabled: true, stampsRequired: 2, rewardPoints: 10, title: 'Café' } });
+    const payments: Record<string, any> = {
+      PAY000000001: { id: 'PAY000000001', result: 'SUCCESS', amount: 2875, taxAmount: 375, order: { id: 'ORDER0000001' } },
+      PAY000000002: { id: 'PAY000000002', result: 'SUCCESS', amount: 2875, taxAmount: 375, order: { id: 'ORDER0000002' } },
+    };
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
+      const url = new URL(String(input));
+      let payload: any = {};
+      const paymentMatch = /\\/payments\\/(PAY[0-9]+)/.exec(url.pathname);
+      const orderMatch = /\\/orders\\/(ORDER[0-9]+)/.exec(url.pathname);
+      const customerMatch = /\\/customers\\/(CUST[0-9]+)/.exec(url.pathname);
+      if (paymentMatch) payload = payments[paymentMatch[1]] ?? {};
+      else if (orderMatch) payload = { id: orderMatch[1], customers: { elements: [{ id: 'CUST00000001' }] } };
+      else if (customerMatch) payload = { id: customerMatch[1], phoneNumbers: { elements: [{ phoneNumber: '(514) 555-0101' }] } };
+      return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+    }));
+
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'CREATE', ts: 1 });
+    let status = await memberLoyaltyStatus(MID, '+15145550101');
+    expect(status.stampCard).toMatchObject({ stamps: 1, completedCards: 0, stampsRequired: 2 });
+
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000002', type: 'CREATE', ts: 2 });
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000002', type: 'CREATE', ts: 3 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(60);
+    status = await memberLoyaltyStatus(MID, '+15145550101');
+    expect(status.stampCard).toMatchObject({ stamps: 0, completedCards: 1 });
+
+    payments.PAY000000002.refunds = { elements: [{ id: 'REFUNDSTAMP0002', amount: 2875, createdTime: 4 }] };
+    await reconcileRefundsForPayment(MID, 'PAY000000002');
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
+    status = await memberLoyaltyStatus(MID, '+15145550101');
+    expect(status.stampCard).toMatchObject({ stamps: 1, completedCards: 0 });
   });
 });
