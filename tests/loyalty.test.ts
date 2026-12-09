@@ -53,6 +53,40 @@ describe('earning', () => {
     expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
   });
 
+  it('reverses an awarded payment when Clover marks it VOIDED', async () => {
+    await earnFromPayment(MID, 'PAY000000001');
+    payment.result = 'VOIDED';
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 2 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
+    const row = await import('@/lib/core/store').then(({ getStore }) => getStore().get<any>('points', `${MID}:void:PAY000000001`));
+    expect(row?.data).toMatchObject({ delta: -25, reason: 'void', paymentId: 'PAY000000001' });
+  });
+
+  it('reverses an awarded payment on a Clover payment DELETE event', async () => {
+    await earnFromPayment(MID, 'PAY000000001');
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'DELETE', ts: 2 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'DELETE', ts: 3 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
+  });
+
+  it('ignores failed, pending, or voided refunds', async () => {
+    await earnFromPayment(MID, 'PAY000000001');
+    payment.refunds = { elements: [
+      { id: 'REFUNDFAIL0001', amount: 1000, status: 'FAIL', createdTime: 1 },
+      { id: 'REFUNDPEND001', amount: 1000, status: 'PENDING', createdTime: 2 },
+      { id: 'REFUNDVOID001', amount: 1000, status: 'SUCCESS', voided: true, createdTime: 3 },
+    ] };
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 4 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
+  });
+
+  it('skips Clover order lookups when the order has no LOY4LTY award', async () => {
+    const before = calls.length;
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'O', objectId: 'ORDER0000002', type: 'UPDATE', ts: 2 });
+    expect(calls).toHaveLength(before);
+  });
+
   it('does not leave points outstanding when the refund arrives before the payment CREATE webhook', async () => {
     payment.refunds = { elements: [{ id: 'REFUND000003', amount: 2875, createdTime: 1 }] };
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'CREATE', ts: 2 });
