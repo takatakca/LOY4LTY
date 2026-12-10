@@ -172,6 +172,7 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 - L'URL publique est `/join/{merchantId}?token=...`. Le client saisit son téléphone et accepte explicitement le programme et la politique de confidentialité. Ce consentement n'est pas un consentement marketing.
 - La page publique propose le sélecteur FR/EN/ES, choisit la langue du navigateur par défaut et mémorise la préférence dans le cookie `lang`.
 - `POST /api/public/loyalty/enrollment` valide le jeton, le marchand actif et le téléphone ; la preuve de consentement (date, version et source `receipt_qr`) est conservée dans le profil membre.
+- Inscription publique limitée à 20 nouveaux membres par connexion (adresse transmise par le proxy Coolify : `X-Real-IP`, sinon dernier saut `X-Forwarded-For`) et par heure ; au-delà, réponse 429. Le consentement est écrit sous le verrou du membre à partir de la fiche courante, sans écraser des points crédités entre-temps.
 - Renouveler le QR invalide immédiatement les anciens exemplaires. Protéger les impressions et retirer les anciens QR après rotation.
 - **Limite d'intégration :** le QR SVG est prêt à imprimer, mais l'ajout automatique au gabarit ou au flux d'impression des reçus Clover n'est pas implémenté. Le marchand doit l'insérer via un mécanisme de reçu pris en charge par son appareil/compte Clover. Aucun parcours d'impression n'est LIVE-certifié.
 
