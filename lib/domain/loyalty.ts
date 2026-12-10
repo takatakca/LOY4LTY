@@ -46,6 +46,27 @@ interface StampEvent { phone: string; paymentId: string; active: boolean; at: st
 export const MEMBERS = 'members';
 export const LEDGER = 'points';
 const memberId = (mid: string, phone: string) => `${mid}:${phone}`;
+/** kv index: which payments of a Clover order earned points (lets O UPDATE skip orders without an award). */
+const orderAwardKey = (mid: string, orderId: string) => `m:${mid}:loyalty:order-award:${orderId}`;
+const voidLedgerId = (mid: string, paymentId: string) => `${mid}:void:${paymentId}`;
+
+async function indexOrderAward(mid: string, orderId: string, paymentId: string): Promise<void> {
+  const store = getStore();
+  const key = orderAwardKey(mid, orderId);
+  const current = await store.getKv<{ paymentIds?: unknown }>(key);
+  const ids = new Set(Array.isArray(current?.paymentIds) ? current.paymentIds.filter((id): id is string => typeof id === 'string' && !!id) : []);
+  if (ids.has(paymentId)) return;
+  ids.add(paymentId);
+  await store.setKv(key, { paymentIds: [...ids] });
+}
+
+/** Points already taken back by refund rows for one payment (used so a later void never reverses them twice). */
+async function refundReversalsFor(mid: string, paymentId: string): Promise<number> {
+  const rows = await getStore().list<LedgerEntry>(LEDGER, { merchantId: mid, limit: 10_000 });
+  return rows
+    .filter((row) => row.data.reason === 'refund' && row.data.paymentId === paymentId)
+    .reduce((sum, row) => sum + Math.max(0, -row.data.delta), 0);
+}
 const settingsKey = (mid: string) => `m:${mid}:loyalty:settings`;
 
 export async function getSettings(mid: string): Promise<LoyaltySettings> {
@@ -117,6 +138,24 @@ export async function enroll(mid: string, rawPhone: unknown, name?: string | nul
   return { ok: true, member, created: true };
 }
 
+/** Records QR program consent on the current member row, under the member lock (never from a stale copy). */
+export async function recordProgramConsent(
+  mid: string, phone: string, consent: { at: string; version: string; source: string },
+): Promise<Member | null> {
+  return withMember(mid, phone, async () => {
+    const current = await getMember(mid, phone);
+    if (!current) return null;
+    const next: Member = {
+      ...current,
+      programConsentAt: consent.at,
+      programConsentVersion: consent.version,
+      programConsentSource: consent.source,
+    };
+    await getStore().put(MEMBERS, memberId(mid, phone), mid, next, current.joinedAt);
+    return next;
+  });
+}
+
 const locks = new Map<string, Promise<unknown>>();
 /** One change at a time per member (two payments of the same customer arriving together). */
 async function withMember<T>(mid: string, phone: string, fn: () => Promise<T>): Promise<T> {
@@ -182,6 +221,8 @@ async function applyPaymentRefunds(
 ): Promise<{ netPoints: number; reversedPoints: number }> {
   if (!Number.isSafeInteger(paymentAmount) || paymentAmount <= 0) return { netPoints: grossPoints, reversedPoints: 0 };
   const store = getStore();
+  // A voided payment was already settled in full by its void row.
+  if (await store.get<LedgerEntry>(LEDGER, voidLedgerId(mid, paymentId))) return { netPoints: 0, reversedPoints: 0 };
   const ordered = [...refunds].filter((r) => typeof r?.id === 'string' && r.id.length > 0)
     .sort((a, b) => Number(a.createdTime ?? 0) - Number(b.createdTime ?? 0) || String(a.id).localeCompare(String(b.id)));
   let cumulativeRefund = 0;
@@ -253,6 +294,7 @@ export async function earnFromPayment(mid: string, paymentId: string): Promise<{
       }, baseId);
       awarded = grossPoints;
     }
+    await indexOrderAward(mid, String(orderId), paymentId);
     const reconciled = await applyPaymentRefunds(
       mid, paymentId, String(orderId), who.phone, awarded,
       Number(p.json.amount) || 0, refunds,
@@ -273,7 +315,7 @@ export async function reverseVoidedPayment(mid: string, paymentId: string): Prom
   const base = await store.get<LedgerEntry>(LEDGER, `${mid}:pay:${paymentId}`);
   if (!base || base.data.reason !== 'earn' || base.data.delta <= 0) return { reversed: 0, reason: 'no loyalty award to reverse' };
   return withMember(mid, base.data.phone, async () => {
-    const ledgerId = `${mid}:void:${paymentId}`;
+    const ledgerId = voidLedgerId(mid, paymentId);
     if (await store.get<LedgerEntry>(LEDGER, ledgerId)) return { reversed: 0, reason: 'payment void already reconciled' };
     if (!(await store.claim(`m:${mid}:void:${paymentId}`, Date.now()))) return { reversed: 0, reason: 'payment void already claimed' };
     const member = await getMember(mid, base.data.phone);
@@ -281,7 +323,9 @@ export async function reverseVoidedPayment(mid: string, paymentId: string): Prom
       await store.deleteKv(`m:${mid}:void:${paymentId}`);
       return { reversed: 0, reason: 'loyalty member no longer exists' };
     }
-    const delta = -Math.min(base.data.delta, Math.max(0, member.points));
+    const alreadyReversed = await refundReversalsFor(mid, paymentId);
+    const due = Math.max(0, base.data.delta - alreadyReversed);
+    const delta = -Math.min(due, Math.max(0, member.points)) || 0;
     await applyDelta(mid, base.data.phone, delta, {
       reason: 'void', paymentId, orderId: base.data.orderId ?? null, by: 'Clover',
     }, ledgerId);
@@ -321,17 +365,19 @@ export async function reconcileRefundsForPayment(mid: string, paymentId: string)
 
 /** Webhook O UPDATE fallback: Clover marks refunded orders REFUNDED/CREDITED/PARTIALLY_REFUNDED. */
 export async function reconcileRefundsForOrder(mid: string, orderId: string): Promise<{ payments: number; reversed: number }> {
-  // Avoid Clover API work for orders that never earned loyalty points.
-  const awards = (await getStore().list<LedgerEntry>(LEDGER, { merchantId: mid, limit: 10_000 }))
-    .map((row) => row.data)
-    .filter((entry) => entry.reason === 'earn' && entry.orderId === orderId && !!entry.paymentId);
-  if (!awards.length) return { payments: 0, reversed: 0 };
+  // Avoid Clover API work (and ledger scans) for orders that never earned loyalty points:
+  // O UPDATE fires on every order change, so this lookup is a single kv read.
+  const index = await getStore().getKv<{ paymentIds?: unknown }>(orderAwardKey(mid, orderId));
+  const awardedPaymentIds = Array.isArray(index?.paymentIds)
+    ? index.paymentIds.filter((id): id is string => typeof id === 'string' && !!id)
+    : [];
+  if (!awardedPaymentIds.length) return { payments: 0, reversed: 0 };
   const order = await cloverGet<any>(mid, mpath(mid, `/orders/${encodeURIComponent(orderId)}`), { expand: 'payments,refunds' });
   if (!order.ok || !order.json) return { payments: 0, reversed: 0 };
   const state = String(order.json.paymentState ?? '').toUpperCase();
   const refunds = Array.isArray(order.json.refunds?.elements) ? order.json.refunds.elements : [];
   if (!['VOIDED', 'REFUNDED', 'CREDITED', 'PARTIALLY_REFUNDED'].includes(state) && !refunds.length) return { payments: 0, reversed: 0 };
-  const ids = new Set(awards.map((entry) => String(entry.paymentId)));
+  const ids = new Set(awardedPaymentIds);
   let reversed = 0;
   for (const id of ids) {
     const result = state === 'VOIDED'

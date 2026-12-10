@@ -1,7 +1,7 @@
 // LOY4LTY: points from confirmed Clover payments (once), redeem as a Clover discount (once per order), rules.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { earnFromPayment, enroll, getMember, memberLoyaltyStatus, redeem, reconcileRefundsForPayment, saveSettings, stats } from '@/lib/domain/loyalty';
-import { createEnrollmentToken, enrollFromQr, verifyEnrollmentToken } from '@/lib/domain/enrollment';
+import { createEnrollmentToken, enrollFromQr, NEW_MEMBERS_PER_IP_PER_HOUR, verifyEnrollmentToken } from '@/lib/domain/enrollment';
 import QRCode from 'qrcode-svg';
 import { hooks } from '@/lib/domain';
 import { connect, fakeClover, MID } from './helpers';
@@ -21,6 +21,21 @@ beforeEach(async () => {
   await connect();
 });
 afterEach(() => vi.unstubAllGlobals());
+
+/** Re-stubs fetch with the base fixtures plus extra paths, keeping the store (fakeClover() would reset it). */
+function stubCloverWith(extra: Record<string, () => unknown>) {
+  vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
+    const url = new URL(String(input));
+    const path = url.pathname;
+    const hit = Object.entries(extra).find(([suffix]) => path.endsWith(suffix));
+    const payload = hit ? hit[1]()
+      : path.endsWith('/payments/PAY000000001') ? payment
+      : path.endsWith('/orders/ORDER0000001') ? { id: 'ORDER0000001', customers: { elements: [{ id: 'CUST00000001' }] } }
+      : path.endsWith('/customers/CUST00000001') ? { id: 'CUST00000001', firstName: 'Ana', phoneNumbers: { elements: [{ phoneNumber: '(514) 555-0101' }] } }
+      : {};
+    return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+  }));
+}
 
 describe('earning', () => {
   it('credits floor(pre-tax $) once per payment, auto-enrolling the order customer', async () => {
@@ -111,6 +126,43 @@ describe('earning', () => {
     expect((await getMember(MID, '+15145550101'))?.points).toBe(0);
   });
 
+  it('never reverses more than the award when a void follows a partial refund', async () => {
+    // Second payment on another order for the same customer, so the balance is larger than the first award.
+    const second = { id: 'PAY000000002', result: 'SUCCESS', amount: 2500, taxAmount: 0, order: { id: 'ORDER0000003' } };
+    stubCloverWith({ '/payments/PAY000000002': () => second, '/orders/ORDER0000003': () => ({ id: 'ORDER0000003', customers: { elements: [{ id: 'CUST00000001' }] } }) });
+    await earnFromPayment(MID, 'PAY000000001'); // +25
+    payment.refunds = { elements: [{ id: 'REFUNDPART01', amount: 1000, createdTime: 1 }] };
+    await reconcileRefundsForPayment(MID, 'PAY000000001'); // -9 (target 16)
+    await earnFromPayment(MID, 'PAY000000002'); // +25
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(41);
+    payment.result = 'VOIDED';
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 3 });
+    // Only the 16 points still standing from PAY000000001 come off; PAY000000002's 25 stay.
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 4 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
+  });
+
+  it('ignores refunds reported after the payment was voided', async () => {
+    const second = { id: 'PAY000000002', result: 'SUCCESS', amount: 2500, taxAmount: 0, order: { id: 'ORDER0000003' } };
+    stubCloverWith({ '/payments/PAY000000002': () => second, '/orders/ORDER0000003': () => ({ id: 'ORDER0000003', customers: { elements: [{ id: 'CUST00000001' }] } }) });
+    await earnFromPayment(MID, 'PAY000000001');
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'DELETE', ts: 2 });
+    await earnFromPayment(MID, 'PAY000000002');
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
+    payment.refunds = { elements: [{ id: 'REFUNDLATE01', amount: 2875, createdTime: 5 }] };
+    await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'UPDATE', ts: 5 });
+    expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
+  });
+
+  it('indexes awarded orders so an order UPDATE needs no ledger scan', async () => {
+    await earnFromPayment(MID, 'PAY000000001');
+    const { getStore } = await import('@/lib/core/store');
+    expect(await getStore().getKv(`m:${MID}:loyalty:order-award:ORDER0000001`)).toEqual({ paymentIds: ['PAY000000001'] });
+    await earnFromPayment(MID, 'PAY000000001'); // replay: index unchanged
+    expect(await getStore().getKv(`m:${MID}:loyalty:order-award:ORDER0000001`)).toEqual({ paymentIds: ['PAY000000001'] });
+  });
+
   it('runs from the Clover webhook hook', async () => {
     await hooks.onCloverEvent!({ merchantId: MID, prefix: 'P', objectId: 'PAY000000001', type: 'CREATE', ts: 1 });
     expect((await getMember(MID, '+15145550101'))?.points).toBe(25);
@@ -156,6 +208,25 @@ describe('QR enrollment, reward tiers and stamp cards', () => {
     const rotated = await createEnrollmentToken(MID);
     expect(await verifyEnrollmentToken(MID, token)).toBe(false);
     expect(await verifyEnrollmentToken(MID, rotated)).toBe(true);
+  });
+
+  it('keeps points already credited when an existing member joins through the QR page', async () => {
+    await earnFromPayment(MID, 'PAY000000001');
+    const token = await createEnrollmentToken(MID);
+    const joined = await enrollFromQr(MID, token, '(514) 555-0101', 'Ana', true);
+    expect(joined).toMatchObject({ ok: true, created: false, member: { points: 25, programConsentSource: 'receipt_qr' } });
+    expect((await getMember(MID, '+15145550101'))).toMatchObject({ points: 25, lifetimePoints: 25, programConsentSource: 'receipt_qr' });
+  });
+
+  it('limits how many new members one connection can create per hour', async () => {
+    const token = await createEnrollmentToken(MID);
+    for (let i = 0; i < NEW_MEMBERS_PER_IP_PER_HOUR; i++) {
+      const phone = `51455502${String(i).padStart(2, '0')}`;
+      expect(await enrollFromQr(MID, token, phone, null, true, '203.0.113.7')).toMatchObject({ ok: true, created: true });
+    }
+    expect(await enrollFromQr(MID, token, '5145550299', null, true, '203.0.113.7'))
+      .toMatchObject({ ok: false, error: expect.stringContaining('Too many') });
+    expect(await enrollFromQr(MID, token, '5145550299', null, true, '198.51.100.9')).toMatchObject({ ok: true, created: true });
   });
 
   it('assigns the highest configured reward tier from lifetime points, not current balance', async () => {
