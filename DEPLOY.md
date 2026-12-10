@@ -15,11 +15,19 @@
 
 `CLOVER_APP_ID` (= `WX0Y6313JX1TY`) · `CLOVER_CLIENT_ID` · `CLOVER_CLIENT_SECRET` · `CLOVER_WEBHOOK_AUTH` · `CLOVER_API_BASE` · `APP_BASE_URL` · `DATABASE_URL`
 
-## 3. Test
+## 3. Acceptation de production — LIVE seulement
 
-- [ ] Installer l'app sur le marchand de test et compléter le flux OAuth (connect/start → callback).
-- [ ] Déclencher un événement de chaque type abonné et vérifier la réception au webhook (200, en-tête X-Clover-Auth validé).
-- [ ] Suivre les instructions de test du package (`docs/listing/PACKAGE.md`) pour la revue Clover.
+Aucune validation de production ne doit être faite sur un marchand sandbox ou un marchand protégé.
+
+- [ ] Installer l'app sur un marchand Clover de production explicitement autorisé par le propriétaire.
+- [ ] Ouvrir l'app depuis Clover et confirmer le flux OAuth de production.
+- [ ] Confirmer la réception des webhooks authentifiés par `X-Clover-Auth` après la configuration propriétaire.
+- [ ] Confirmer un paiement réel autorisé, le crédit de points unique et la persistance PostgreSQL.
+- [ ] Confirmer un remboursement réel autorisé, partiel puis complet si le marchand le permet, et la réconciliation des points.
+- [ ] Confirmer l'échange de points sur une commande autorisée et l'absence de double échange.
+- [ ] Confirmer la survie des soldes après redémarrage du service.
+- [ ] Confirmer le pont Food Hub signé uniquement avec un marchand actif autorisé.
+- [ ] Ne jamais écrire sur `RNVTBYMCKXEJ1` (marchand dormant protégé, lecture seule).
 
 ## 4. Soumission
 
@@ -74,10 +82,9 @@ Food Hub (Coolify) : `FOODHUB_SUITE_LOY4LTY_URL=https://loy4lty.on2go.ca/api/sui
 `FOODHUB_SUITE_LOY4LTY_SECRET=<openssl rand -hex 32>` ; ici : `FOODHUB_URL=https://foodhub.on2go.ca` et
 `FOODHUB_SUITE_SECRET=<la même valeur>`. Contrat : `takatakca/foodhubca` → `docs/TAKATAK_SUITE.md`.
 
-### 5.4 Test sur le marchand de test
+### 5.4 Acceptation sur un marchand LIVE autorisé
 
-Installer l'app sur le marchand de test → l'ouvrir depuis le tableau de bord Clover → on arrive sur
-`https://loy4lty.on2go.ca/app` connecté. Déclencher une commande / un paiement → vérifier dans les journaux que le webhook passe (200).
+Le flux OAuth, les paiements, les remboursements et les webhooks doivent être acceptés sur un marchand Clover de production explicitement autorisé. Aucun marchand sandbox ou dormant protégé ne constitue une preuve de mise en service. Vérifier le statut de connexion, la réception authentifiée des événements et la persistance PostgreSQL sans exposer les jetons.
 
 ### 5.5 Ce qui reste (code)
 
@@ -102,3 +109,86 @@ Voir `README.md` › « État du code ».
 ## 2026-11-04 — Customer balance bridge
 
 Optional server-only read access for verified Food Hub customers is implemented. Configure the existing dedicated suite URL/key and the same explicit `FOODHUB_CUSTOMER_SUITE_MERCHANTS` website-to-one-merchant map on both servers. PostgreSQL and an active installed merchant record are required in production. See `docs/CUSTOMER_BALANCE_BRIDGE.md` for the full contract, limits and local HTTP/database proof. Keys and real mappings remain in server settings, never Git. No live deployment or Clover certification is claimed.
+
+
+## 7. État de production vérifié — 2026-12-06
+
+Lecture publique en direct de `https://loy4lty.on2go.ca/api/health` :
+- HTTP 200, `ok: true`.
+- Application `loy4lty`, App ID `WX0Y6313JX1TY`.
+- Stockage `postgres`, `storage: ok`.
+- Commit réellement servi : `5623cc3cc63ad86ebef07814095122b46afb386b`.
+- Configuration manquante signalée : `CLOVER_WEBHOOK_AUTH`.
+- Intégration Suite : `off`.
+
+La page publique `/` répond HTTP 200. Cette vérification ne prouve ni une installation marchande, ni la réception d'un événement Clover authentifié, ni l'approbation de l'app par Clover.
+
+### Gestes réservés au propriétaire
+
+1. **Clover webhook auth** — ouvrir Clover Developer Dashboard → app `WX0Y6313JX1TY` → App Settings → Webhooks ; récupérer la valeur Clover Auth Code déjà affichée après vérification du webhook et la poser dans Coolify sous `CLOVER_WEBHOOK_AUTH`. Ne pas la coller dans GitHub, Drive ou le chat. Ne pas régénérer une valeur existante.
+2. **Food Hub** — configurer la même URL/clé dédiée et la même table d'association explicite `FOODHUB_CUSTOMER_SUITE_MERCHANTS` sur Food Hub et LOY4LTY. Les clés existantes sont conservées ; aucune valeur n'est inventée ici.
+3. **Marchand actif** — autoriser un marchand Clover réel non protégé à installer l'app. Le marchand `RNVTBYMCKXEJ1` reste strictement en lecture seule.
+4. **App Market** — vérifier le statut actuel de `WX0Y6313JX1TY` dans le portail. La dernière preuve Drive relue indique PENDING au 2026-11-13 ; ne pas répondre à Clover, modifier une fiche soumise ou relancer une soumission sans l'approbation spécifique de Matt.
+
+Aucun de ces gestes n'a été exécuté par cette reprise.
+
+
+## 8. Reprise de finalisation — 2026-12-09 (PR #7)
+
+La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conservée. Les modifications de cette passe ajoutent :
+
+- Réconciliation des remboursements partiels/complets avec filtrage des refunds `FAIL`, `PENDING` et `voided`.
+- Renversement idempotent des points lorsque le paiement Clover est `VOIDED` ou qu'un événement `P DELETE` est reçu.
+- Événements `O UPDATE` ignorés avant tout appel Clover si aucune écriture de points LOY4LTY ne référence la commande.
+- Tests de régression associés et libellé distinct « Annulé / Voided » dans le registre d'activité.
+- Politique de confidentialité FR/EN : cookies strictement nécessaires uniquement, pas de traceurs non essentiels chargés par l'application, et Pierre Lévesque nommé responsable de la protection des renseignements personnels. Les textes restent des brouillons, pas une approbation juridique.
+
+**Preuve de code ≠ preuve LIVE.** Ces changements ne sont pas fusionnés ni déployés par cette passe. Les étapes de production ci-dessous restent obligatoires.
+
+### 8.1 Garde-fous partagés
+
+- Le sélecteur FR/EN/ES (défaut navigateur, choix mémorisé) et la bulle d'aide discrète en bas à droite appartiennent au kit partagé des neuf applications. Ne pas modifier les fichiers partagés dans LOY4LTY seul ; préparer une livraison coordonnée identique aux neuf dépôts.
+- La page publique actuelle est une page d'installation/connexion marchande Clover. Elle ne propose pas d'inscription client autonome ; le pop-up d'inscription client n'est donc pas applicable à ce parcours. Aucun montant de rabais nouveau client n'est documenté dans les notes LOY4LTY.
+
+### 8.2 Portes de production restantes
+
+1. CI complète verte sur le dernier SHA de PR #7 : Node 22, typecheck, tests et build.
+2. Revue et fusion de PR #7 par Matt ; aucun agent ne fusionne dans `main`.
+3. Déploiement Coolify normal sur le commit fusionné, sans changer les clés Clover existantes.
+4. Matt configure `CLOVER_WEBHOOK_AUTH` dans Coolify à partir du code déjà vérifié dans Clover ; ne pas le régénérer ni le transmettre dans GitHub/Drive/chat.
+5. Vérifier `/api/health` : HTTP 200, `storageMode: postgres`, `missing: []`, SHA exact et suite Food Hub selon la configuration réellement activée.
+6. Matt autorise un marchand Clover de production non protégé ; effectuer l'acceptation LIVE du paiement, de l'annulation/void, du remboursement partiel/complet, du renversement des points, de l'échange, de l'idempotence et de la persistance après redémarrage.
+7. Garder `RNVTBYMCKXEJ1` strictement en lecture seule.
+8. Matt vérifie le statut App Market de `WX0Y6313JX1TY`. Historique Drive : PENDING / UNDER REVIEW au 2026-11-13 seulement ; aucun statut actuel certifié. Aucune modification de fiche, réponse au réviseur ou nouvelle soumission sans son approbation explicite.
+9. Confirmer la raison sociale exacte de l'exploitant et approuver les textes légaux avant publication finale.
+
+
+
+## 9. Lot parité Loyalzoo — QR, paliers et cartes à tampons (branche PR #7)
+
+### 9.1 Inscription par QR
+
+- Le tableau de bord Premium → **Inscription QR** appelle `POST /api/loyalty/enrollment` (session marchande + permission `loyalty.settings`). Chaque génération crée un jeton aléatoire dont seul le hash est stocké en PostgreSQL/KV ; le QR SVG est généré localement, sans service QR tiers.
+- L'URL publique est `/join/{merchantId}?token=...`. Le client saisit son téléphone et accepte explicitement le programme et la politique de confidentialité. Ce consentement n'est pas un consentement marketing.
+- La page publique propose le sélecteur FR/EN/ES, choisit la langue du navigateur par défaut et mémorise la préférence dans le cookie `lang`.
+- `POST /api/public/loyalty/enrollment` valide le jeton, le marchand actif et le téléphone ; la preuve de consentement (date, version et source `receipt_qr`) est conservée dans le profil membre.
+- Inscription publique limitée à 20 nouveaux membres par connexion (adresse transmise par le proxy Coolify : `X-Real-IP`, sinon dernier saut `X-Forwarded-For`) et par heure ; au-delà, réponse 429. Le consentement est écrit sous le verrou du membre à partir de la fiche courante, sans écraser des points crédités entre-temps.
+- Renouveler le QR invalide immédiatement les anciens exemplaires. Protéger les impressions et retirer les anciens QR après rotation.
+- **Limite d'intégration :** le QR SVG est prêt à imprimer, mais l'ajout automatique au gabarit ou au flux d'impression des reçus Clover n'est pas implémenté. Le marchand doit l'insérer via un mécanisme de reçu pris en charge par son appareil/compte Clover. Aucun parcours d'impression n'est LIVE-certifié.
+
+### 9.2 Paliers de récompenses client
+
+- Réglage Premium → Règles : `rewardTiers` (JSON, maximum 8), chaque palier contient `id`, `name`, `minLifetimePoints` et `description` facultative.
+- Le palier affiché est le plus élevé dont le seuil est inférieur ou égal aux points gagnés à vie. Les échanges et remboursements affectent le solde, mais le calcul du palier utilise `lifetimePoints`.
+- Aucun palier par défaut ni avantage monétaire n'est inventé : le marchand configure les seuils et descriptions. Les bénéfices ne sont pas automatiquement appliqués comme remise Clover.
+
+### 9.3 Cartes à tampons
+
+- Réglage Premium → Règles : activer/désactiver, objectif (2–30 paiements), bonus en points (1–100 000) et titre.
+- Un paiement Clover confirmé attribue au plus un tampon, identifié de façon idempotente par l'ID du paiement. À l'objectif, un bonus de points est ajouté une seule fois et le compteur de la carte repart à zéro.
+- Un remboursement intégral ou un paiement void retire le tampon lié au paiement ; si ce retrait annule une carte complétée, le bonus est renversé dans la limite du solde de points disponible (jamais de solde négatif). Un remboursement partiel ne retire pas le tampon.
+- Les règles de la carte sont verrouillées après le premier tampon émis afin d'éviter de recalculer rétroactivement les cartes existantes. Prévoir une campagne neuve/une fonction d'archivage avant d'autoriser l'édition en production.
+
+### 9.4 État de livraison
+
+Ces fonctions sont du code de la branche PR #7 seulement. Pas de merge, pas de déploiement, pas de configuration Coolify ni de transaction Clover LIVE dans ce lot. Les essais unitaires et la CI doivent être verts sur le dernier SHA avant la relève ; le QR imprimé et les parcours Clover réels restent à accepter par le propriétaire sur un marchand LIVE autorisé. Le marchand `RNVTBYMCKXEJ1` reste strictement en lecture seule.

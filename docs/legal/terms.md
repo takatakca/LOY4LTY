@@ -2,7 +2,7 @@
 
 > **DRAFT — to be approved by Matt before publication. This text is not legal advice.**
 
-**Draft last updated:** October 24, 2026
+**Draft last updated:** December 9, 2026
 **Publisher:** TAKATAK Marketing, Montreal, Quebec, Canada. *(Exact legal entity name: to be confirmed by Matt.)*
 
 ## 1. The service
@@ -48,3 +48,5 @@ These terms are governed by the laws of Quebec and the federal laws of Canada ap
 ## 10. Contact
 
 TAKATAK — takatak.ca@gmail.com · +1 450-999-4999 · Montreal, Quebec, Canada
+
+Privacy Officer: Pierre Lévesque (see the Privacy Policy).

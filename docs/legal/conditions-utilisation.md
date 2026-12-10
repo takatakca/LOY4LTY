@@ -2,7 +2,7 @@
 
 > **BROUILLON — à approuver par Matt avant publication. Ce texte n'est pas un avis juridique.**
 
-**Dernière mise à jour du brouillon :** 2026-10-24
+**Dernière mise à jour du brouillon :** 2026-12-09
 **Éditeur :** TAKATAK Marketing, Montréal (Québec), Canada. *(Raison sociale exacte : à confirmer par Matt.)*
 
 ## 1. Le service
@@ -48,3 +48,5 @@ Les présentes conditions sont régies par les lois du Québec et les lois féd�
 ## 10. Contact
 
 TAKATAK — takatak.ca@gmail.com · +1 450-999-4999 · Montréal (Québec), Canada
+
+Responsable de la protection des renseignements personnels : Pierre Lévesque (voir la politique de confidentialité).

@@ -2,12 +2,12 @@
 
 **App ID Clover (production) :** `WX0Y6313JX1TY`
 **Développeur :** TAKATAK (compte développeur Clover 9KJ25ATT15TTW)
-**État au portail :** brouillon (draft) — rien de soumis.
+**État Clover documenté :** soumis le 2026-11-10 ; PENDING / UNDER REVIEW confirmé dans les notes jusqu’au 2026-11-13. Statut actuel à revérifier au portail (aucune confirmation en direct le 2026-12-06).
 **Dépôt :** takatakca/LOY4LTY
 
 ## Ce que fait l'app
 
-Fidélité par numéro de téléphone : inscription automatique, points crédités après paiement confirmé (défaut : 1 point par dollar), échange en rabais sur la commande. Aucune API de points chez Clover : le registre de points vit chez TAKATAK, clé = téléphone. Jumeau sandbox : Fidélité X41V082SRCG4G.
+Fidélité par numéro de téléphone : points crédités après paiement Clover confirmé (défaut : 1 point par dollar), échange en rabais sur la commande et registre détenu par TAKATAK, clé = téléphone. Le parcours courant exige que le client Clover attaché à la commande ait un numéro de téléphone. La réconciliation des remboursements complets et partiels, des paiements annulés/voidés et des remboursements échoués, en attente ou annulés est travaillée dans la branche de finalisation PR #7 ; elle doit être fusionnée, déployée et acceptée sur un marchand Clover LIVE autorisé avant d’être considérée active en production.
 
 ## Paliers (doctrine de prix de Matt, 2026-10-28)
 
@@ -15,9 +15,9 @@ Chaque app a SES propres paliers. Base = le nécessaire essentiel · Premium = p
 
 - **Base 50 $/mois** — inscription par téléphone ; accumulation automatique sur paiement confirmé (webhooks) ; solde consultable par téléphone ; échange en rabais appliqué à la commande avant paiement.
 - **Premium 100 $/mois** — + saisie du téléphone pendant le paiement à l'appareil et à la borne T4CTILE ; règles avancées (seuil, valeur du point, expiration optionnelle) ; rapports membres/points ; solde partagé entre succursales.
-- **VIP 150 $/mois** — full kit : campagnes de points avec M4RKETING ; reconnaissance du même client sur tous les canaux (comptoir, borne, téléphone IA, en ligne) ; paliers de membres ; arrimage REW4RDS.
+- **VIP 150 $/mois** — full kit : groupes intelligents de membres (nouveaux, actifs, à risque, inactifs et top 10 %) ; campagnes de points avec M4RKETING ; reconnaissance du même client sur tous les canaux ; paliers de membres ; arrimage REW4RDS. Les groupes intelligents sont ajoutés dans la branche de finalisation du 2026-12-06 ; campagnes et arrimage restent à intégrer.
 
-Prix facturés via les plans d'abonnement du Clover App Market (à créer au portail — voir DEPLOY.md).
+Prix affichés selon les paliers du Clover App Market. L’existence, les montants et l’état d’approbation des plans doivent être relus au portail avant toute déclaration commerciale.
 
 ## Permissions Clover visées
 
@@ -36,7 +36,7 @@ Customers R/W · Orders R/W · Payments R · Merchant R
 Cette application fait partie de la suite TAKATAK sur Clover : toutes les apps partagent le même dos d'événements (webhooks Clover), le même **client unique reconnu par son numéro de téléphone** (+ courriel), et les mêmes commandes et paiements Clover. Aucune app ne vit en silo : les données qu'elle produit alimentent les autres apps de la suite (voir « Clover API — Main Stuff — Robot Notepad », section 3, déposé au Drive Opérations et dans `~/workspace/clover-apps/`).
 
 
-## État du code (2026-10-28)
+## État du code (mise à jour 2026-12-09 — PR #7, non fusionnée)
 
 Application Next.js 16 qui fonctionne (tests verts, build OK). Mise en ligne : `DEPLOY.md` § 5.
 
@@ -54,10 +54,23 @@ Application Next.js 16 qui fonctionne (tests verts, build OK). Mise en ligne : `
 - Registre de points par téléphone (E.164) ; inscription automatique depuis le client Clover de la commande
 - Points crédités une seule fois par paiement Clover confirmé (webhook P), sur le montant avant taxes, pourboire exclu
 - Échange : rabais posé sur la commande Clover avant paiement, une fois par commande
+- Réconciliation des remboursements Clover complets et partiels via les objets refund de Payments / Orders, avec une écriture par ID de remboursement, exclusion des remboursements `FAIL`, `PENDING` ou `voided`, renversement idempotent des paiements `VOIDED` et événements `P CREATE` / `P UPDATE` / `P DELETE` / `O UPDATE` (branche PR #7, non encore déployée). Un void après un remboursement partiel ne retire que les points encore debout pour ce paiement, et un remboursement signalé après un void est ignoré. Les commandes qui ont gagné des points sont indexées (une lecture clé-valeur par `O UPDATE`, sans balayage du registre).
 - Règles (points par $, valeur du point, minimum) en Premium ; événements Suite `loy4lty.points_awarded` / `points_redeemed`
+- Groupes intelligents VIP calculés depuis l’activité enregistrée : nouveaux, actifs, à risque, inactifs et top 10 % des points à vie (branche PR #7, non déployée)
+- Inscription client par QR : lien HTTPS public révocable, jeton stocké sous forme de hash, formulaire téléphone + consentement au programme, sans opt-in marketing ; QR SVG généré localement et téléchargeable. L'ajout automatique du QR au gabarit/impression du reçu Clover n'est pas intégré : le marchand doit l'ajouter au flux d'impression pris en charge par sa caisse.
+- Paliers de récompenses client configurables selon les points gagnés à vie ; le palier est retourné avec le profil membre et le solde courant ne modifie pas le niveau.
+- Cartes à tampons configurables : un tampon par paiement confirmé unique, bonus de points lorsque l'objectif est atteint, suppression du tampon et du bonus associé après remboursement intégral/void. Les règles de campagne sont verrouillées dès le premier tampon émis pour éviter de recalculer l'historique.
 
 **Ce qui reste :**
-- Retrait des points sur remboursement ; saisie du téléphone pendant le paiement à l'appareil / la borne (Android).
+- Insertion automatique du QR dans les reçus Clover : le QR et le lien d'inscription sont générés dans LOY4LTY, mais l'impression automatique dans le gabarit Clover n'est pas intégrée ni vérifiée.
+- Saisie du téléphone directement dans le parcours de paiement Clover / T4CTILE : nécessite une intégration d’appareil compatible et une validation réelle du parcours.
+- `CLOVER_WEBHOOK_AUTH` manquant en production ; le point de santé signale cette variable manquante.
+- Food Hub bridge désactivé en production (`suite: off`) ; nécessite la configuration serveur dédiée des deux côtés et un marchand installé/actif autorisé.
+- CI Node 22 (typecheck, tests et build) à valider sur le dernier SHA de ce lot ; fusion par Matt seulement.
+- Installation marchand, réception de vrais événements Clover, paiement, annulation, remboursements et persistance à vérifier en production après configuration propriétaire.
+- Loi 25 : textes de confidentialité FR/EN mis à jour dans la branche avec Pierre Lévesque nommé comme responsable ; ils restent des brouillons jusqu’à confirmation de la raison sociale et approbation propriétaire. Le code n’a pas de traceur analytique/publicitaire ajouté ; cookies essentiels de session et de préférence de langue seulement.
+- Kit partagé : le sélecteur FR/EN/ES et la bulle d’aide mobile relèvent des fichiers communs aux neuf apps et ne doivent pas être modifiés dans ce seul dépôt. Ils restent à livrer en lot coordonné. La page publique LOY4LTY est une page d’installation marchande Clover, pas un formulaire d’inscription client ; le pop-up nouveau client n’est donc pas applicable à ce parcours. Aucun montant de rabais n’est documenté.
+- Statut final Clover App Market à relire ; la dernière preuve Drive disponible indique PENDING au 2026-11-13.
 
 **Développer :** `npm install` · `npm run dev` · `npm run typecheck` · `npm test` · `npm run build`. Règles pour
 les agents : `AGENTS.md` ; journal : `WORKLOG.md`.
