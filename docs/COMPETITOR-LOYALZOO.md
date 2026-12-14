@@ -69,6 +69,17 @@ La page Clover confirme explicitement l'inscription Register/Sales, l'attributio
 - Dernière preuve LIVE positive historique : 2026-12-10 ~02:06 HNE, HTTP 200, PostgreSQL OK, SHA de fusion servi. Cette même preuve indiquait CLOVER_WEBHOOK_AUTH manquant, verification: null et le bridge Food Hub désactivé.
 - Recontrôle 2026-12-13 ~21:59 HNE : le runtime ne résout pas loy4lty.on2go.ca (DNS getent exit 2, curl exit 6) ; aucun statut HTTP. Le lecteur Web n'a pas pu ouvrir l'accueil ni l'API. Cela ne prouve pas une panne du serveur et ne certifie pas son état actuel.
 
+## Voies d'intégration Clover documentées — à valider sur appareil
+
+Les documents officiels Clover consultés le 2026-12-13 fournissent deux voies techniques utiles pour réduire les écarts QR/téléphone, sans prouver que le terminal installé ou T4CTILE les prend en charge :
+
+- **Smart Receipts :** le Developer Dashboard historique expose Smart Receipt Text et Smart Receipt URL. L'URL est rendue en QR sur le reçu papier et en iframe sur le reçu Web ; Clover ajoute les paramètres m (merchant), o (order), p (payment) et c (receipt context). La documentation avertit que la propagation peut prendre jusqu'à 10 heures. [Documentation Clover — Customize receipts](https://docs.clover.com/dev/docs/smart-receipts).
+- **Capture téléphone :** le POS peut demander un numéro via /v1/device/read-input avec format PHONE. Pour le consentement distinct, /v1/device/read-confirmation permet une réponse oui/non. Le POS doit être connecté et le terminal au repos ; ces prérequis doivent être confirmés sur le modèle réellement utilisé. [Get customer input](https://docs.clover.com/dev/docs/getting-customer-input) · [Get customer confirmation](https://docs.clover.com/dev/docs/getting-customer-confirmation).
+
+**Garde-fous d'implémentation :** les paramètres m/o/p/c du QR sont des entrées non authentifiées. Ne jamais créditer de points sur un simple scan. Le serveur doit vérifier le marchand installé/actif, l'appartenance de la commande et du paiement au marchand, l'état payé auprès de Clover, l'idempotence, le jeton d'inscription révocable et le consentement explicite. Le refus du consentement marketing ne doit pas empêcher l'achat. Tester papier, iframe, mauvais marchand, paiement absent, rejeu, jeton révoqué et FR/EN avant toute revendication de parité.
+
+Aucun réglage Developer Dashboard, terminal, code d'appareil ou flux de reçu n'a été modifié pendant cette reprise. Cette piste est un plan fondé sur la documentation, pas une fonctionnalité livrée ou LIVE-certifiée.
+
 ## Recommandation produit
 
 1. Fermer d'abord les gates de confiance et de production : webhook vérifié, configuration opérateur, marchand Clover autorisé et scénarios paiement/remboursement/void/échange acceptés.
