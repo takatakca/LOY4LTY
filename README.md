@@ -5,7 +5,16 @@
 **État Clover documenté :** soumis le 2026-11-10 ; PENDING / UNDER REVIEW confirmé dans les notes jusqu’au 2026-11-13. Statut actuel à revérifier au portail (aucune confirmation en direct le 2026-12-06).
 **Dépôt :** takatakca/LOY4LTY
 
-## État de finalisation vérifié — 2026-12-13 (prioritaire sur les snapshots historiques ci-dessous)
+## État de finalisation vérifié — 2026-12-13 21:59 HNE
+
+### Actualisation GitHub et LIVE — 2026-12-13 21:59 HNE
+- PR #7 reste fusionnée ; main demeure da617241399cf0c703255742df10181e4a1f877e.
+- PR #8 (documentation/comparatif) reste ouverte, non fusionnée ; HEAD 922311963f157545db45a2cfa20c92c408210e4a ; CI run #49 SUCCESS.
+- PR #9 (correctif de nettoyage du verrou par membre) reste ouverte, non fusionnée ; HEAD ac6db9444bdeba3f010e495ec107f8e3f9516c24 ; CI run #52 SUCCESS sur ce HEAD. Étapes : Node 22, npm ci, typecheck, unit regressions et production build.
+- Nouvelle vérification du domaine depuis le runtime : DNS non résolu (getent exit 2, curl exit 6), aucun statut HTTP. Le navigateur Web ne peut pas ouvrir l'accueil ni /api/health. Cela ne prouve pas une panne du serveur ; LIVE actuel non revalidé.
+- Dernière preuve positive toujours historique au 2026-12-10 ~02:06 HNE : HTTP 200, PostgreSQL OK, SHA da617241 ; CLOVER_WEBHOOK_AUTH manquant, webhook verification null, Food Hub suite off.
+- Le comparatif Loyalzoo a été actualisé à partir des pages publiques : Grow 77 $/mois, Smart 167 $/mois, devise non confirmée ; note 4,65 affichée sur la page Clover Loyalzoo, sans nombre d'avis visible. Voir docs/COMPETITOR-LOYALZOO.md.
+- Matt seul fusionne PR #8 et PR #9. Les gates Clover/Coolify/marchand/Loi 25/appareil restent ouverts. (prioritaire sur les snapshots historiques ci-dessous)
 
 - **Git :** PR #7 fusionnée le 2026-12-10 dans `main`, commit `da617241399cf0c703255742df10181e4a1f877e`.
 - **CI :** GitHub Actions run #44 (ID `48487669425`) SUCCESS sur ce SHA : Node.js 22, dépendances verrouillées, typecheck, tests unitaires et build de production.
