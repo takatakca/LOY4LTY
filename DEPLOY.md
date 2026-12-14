@@ -201,7 +201,7 @@ Cette section prévaut sur les instantanés historiques des sections précédent
 ### Code et CI
 - PR #7 est **fusionnée** le 2026-12-10 ; commit de fusion/main : `da617241399cf0c703255742df10181e4a1f877e`.
 - GitHub Actions run #44 (ID `48487669425`) sur ce SHA : SUCCESS. Étapes vérifiées : Node.js 22, installation des dépendances verrouillées, Typecheck, Unit regressions, Production build.
-- Aucune PR ouverte supplémentaire ; issue #5 reste ouverte comme registre des gates de release.
+- PR #8 (documentation/comparatif) et PR #9 (correctif du verrou par membre) sont ouvertes et non fusionnées ; issue #5 reste le registre des gates de release. CI PR #8 run #49 et PR #9 run #52 sont SUCCESS sur leurs HEAD respectifs ; aucune de ces PR n'est déployée par cette preuve.
 
 ### Déploiement — dernière preuve positive, pas une preuve du 2026-12-13
 - Note Drive et commentaire GitHub du 2026-12-10 ~02:06 HNE : déploiements Coolify auto `fel946db` et manuel `thfjjmm` terminés ; page publique HTTP 200 ; `/api/health` = `ok: true`, `storageMode: postgres`, `storage: ok`, commit servi `da617241399cf0c703255742df10181e4a1f877e`, Next.js 16.4.6.
@@ -222,3 +222,33 @@ La comparaison actualisée avec Loyalzoo est dans `docs/COMPETITOR-LOYALZOO.md` 
 
 ### Contraintes appliquées pendant cette reprise
 Aucun courriel, achat, paiement, envoi fournisseur, secret, changement Coolify, redémarrage, déconnexion, transaction, fusion ou déploiement n'a été effectué. Écritures limitées aux notes de suivi demandées. — GPT-6 Chat, 2026-12-13
+
+
+## 11. Recontrôle de reprise — 2026-12-13 21:59 HNE
+
+### GitHub
+- main reste da617241399cf0c703255742df10181e4a1f877e ; PR #7 fusionnée.
+- PR #8 documentation/comparatif : OPEN / MERGEABLE / NOT MERGED ; HEAD historique vérifié 922311963f157545db45a2cfa20c92c408210e4a ; run #49 SUCCESS.
+- PR #9 correctif du verrou membre : OPEN / MERGEABLE / NOT MERGED ; HEAD ac6db9444bdeba3f010e495ec107f8e3f9516c24 ; nouveau run #52 SUCCESS sur ce HEAD. Node 22, npm ci, Typecheck, Unit regressions et Production build SUCCESS. Le dernier commit ac6db944 ne modifie que WORKLOG.md ; le code et les tests sont ceux déjà contrôlés par le run #52.
+- La branche PR #8 contient l'actualisation de l'analyse Loyalzoo et le présent état documentaire. Ne pas fusionner ; Matt seul fusionne main.
+
+### Site public
+- Runtime : getent DNS exit 2 ; curl GET https://loy4lty.on2go.ca/api/health exit 6, aucun HTTP.
+- Lecteur Web : accueil et API inaccessibles.
+- Conclusion : résolution DNS indisponible depuis cet environnement ; ni panne serveur certaine ni état LIVE sain démontré. Dernière preuve positive historique du 2026-12-10 ~02:06 HNE : HTTP 200, PostgreSQL OK, SHA da617241, mais CLOVER_WEBHOOK_AUTH manquant, webhook verification null et Food Hub suite off.
+- Aucun accès Coolify ni Clover Developer Dashboard disponible ; aucun changement opérateur.
+
+### Gates encore ouverts
+1. Matt vérifie le webhook dans Clover Developer Dashboard et configure dans Coolify le CLOVER_WEBHOOK_AUTH généré par Clover ; aucun secret à copier, révéler ou régénérer.
+2. Matt autorise un marchand Clover LIVE non protégé et les opérations précises de recette ; OAuth, webhook authentifié, paiement/points, échange, remboursement partiel/complet, void, rejeu/idempotence, persistance et restauration isolée.
+3. Vérifier le statut App Market actuel de WX0Y6313JX1TY ; dernier statut documenté PENDING / UNDER REVIEW au 2026-11-13.
+4. Confirmer la raison sociale et approuver les textes Loi 25 FR/EN.
+5. Valider Smart Receipt QR et saisie téléphone/consentement sur un terminal Clover/T4CTILE réellement pris en charge ; le code QR local n'est pas une preuve d'impression automatique.
+6. Food Hub bridge off ; configurer les deux côtés et le mapping seulement si Matt le souhaite et l'autorise.
+7. Kit partagé FR/EN/ES + bulle d'aide : livraison coordonnée dans les neuf dépôts, jamais isolément.
+
+### Concurrent
+Voir docs/COMPETITOR-LOYALZOO.md, relecture publique 2026-12-13 21:59 HNE. Grow 77 $/mois, Smart 167 $/mois, Multi sur devis ; devise canadienne non confirmée. La page d'intégration Clover affiche 4,65 sans nombre d'avis visible. Capacités publiques confirmées : inscription Register/Sales, points et échanges automatiques, reconnaissance par carte de paiement, synchronisation des contacts Clover, partage multi-sites. Wallet, import, PWA, segmentation et campagnes varient selon le plan.
+
+### Contraintes
+Aucun email, achat, paiement, envoi fournisseur, secret, changement DNS/Coolify, redémarrage, déconnexion, transaction, reset, fusion ou déploiement. Aucun write sur le marchand protégé.
