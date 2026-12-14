@@ -41,6 +41,15 @@ La page d'intégration Clover de Loyalzoo affiche une note de **4,65**. Le nombr
 
 La page Clover confirme explicitement l'inscription Register/Sales, l'attribution et l'échange automatiques, la reconnaissance par carte de paiement, la synchronisation des contacts Clover et le partage de points multi-sites. Les fonctions de plan proviennent de la page de prix et de sa grille de comparaison ; ne pas les attribuer indistinctement à chaque plan.
 
+## Signal communautaire Clover — indicatif, non statistique
+
+Quelques discussions publiques de commerçants Clover mettent en évidence des frictions concrètes autour des programmes de fidélité :
+- Migration des clients et des soldes existants : un commerçant demande comment transférer les membres et les points depuis Clover Rewards ; des réponses citent l'import CSV ou des fournisseurs qui accompagnent la migration. [Discussion r/CloverPOS — migration des points](https://www.reddit.com/r/CloverPOS/comments/1hrmsn6).
+- Simplicité du comptoir et capture des coordonnées : des commerçants demandent une saisie rapide du téléphone, du courriel et d'autres champs au checkout ; une réponse souligne l'utilité du terminal client face au commerçant. [Discussion r/CloverPOS — programme Clover Rewards](https://www.reddit.com/r/CloverPOS/comments/1ll8n4w) · [Discussion r/CloverPOS — capture téléphone et marketing](https://www.reddit.com/r/CloverPOS/comments/1sgv2e3).
+- Multi-sites : une discussion cherche un partage de récompenses entre emplacements et mentionne des apps tierces comme Loyalzoo. [Discussion r/CloverPOS — multi-location rewards](https://www.reddit.com/r/CloverPOS/comments/1o7kutr).
+
+Ces échanges sont anecdotiques et de faible volume ; ils ne constituent ni une mesure de satisfaction, ni une preuve de qualité de Loyalzoo. Ils corroborent néanmoins trois priorités produit : migration/export contrôlés, saisie téléphone rapide et multi-sites avec propriété vérifiée.
+
 ## Comparaison avec LOY4LTY — code ≠ acceptation LIVE
 
 | Capacité | LOY4LTY vérifié | Écart face à Loyalzoo |
