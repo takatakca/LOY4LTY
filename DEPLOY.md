@@ -133,7 +133,7 @@ La page publique `/` répond HTTP 200. Cette vérification ne prouve ni une inst
 Aucun de ces gestes n'a été exécuté par cette reprise.
 
 
-## 8. Reprise de finalisation — 2026-12-09 (PR #7)
+## 8. Reprise de finalisation — 2026-12-09 (instantané historique, remplacé par § 10)
 
 La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conservée. Les modifications de cette passe ajoutent :
 
@@ -143,7 +143,7 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 - Tests de régression associés et libellé distinct « Annulé / Voided » dans le registre d'activité.
 - Politique de confidentialité FR/EN : cookies strictement nécessaires uniquement, pas de traceurs non essentiels chargés par l'application, et Pierre Lévesque nommé responsable de la protection des renseignements personnels. Les textes restent des brouillons, pas une approbation juridique.
 
-**Preuve de code ≠ preuve LIVE.** Ces changements ne sont pas fusionnés ni déployés par cette passe. Les étapes de production ci-dessous restent obligatoires.
+**Instantané au 2026-12-09 :** à cette date, ces changements n'étaient pas encore fusionnés/déployés. Ils ont depuis été fusionnés via PR #7 le 2026-12-10 ; voir la section 10 pour le dernier état et les gates encore ouverts.
 
 ### 8.1 Garde-fous partagés
 
@@ -164,7 +164,7 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 
 
 
-## 9. Lot parité Loyalzoo — QR, paliers et cartes à tampons (branche PR #7)
+## 9. Lot parité Loyalzoo — QR, paliers et cartes à tampons (instantané du 2026-12-09)
 
 ### 9.1 Inscription par QR
 
@@ -191,7 +191,7 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 
 ### 9.4 État de livraison
 
-Ces fonctions sont du code de la branche PR #7 seulement. Pas de merge, pas de déploiement, pas de configuration Coolify ni de transaction Clover LIVE dans ce lot. Les essais unitaires et la CI doivent être verts sur le dernier SHA avant la relève ; le QR imprimé et les parcours Clover réels restent à accepter par le propriétaire sur un marchand LIVE autorisé. Le marchand `RNVTBYMCKXEJ1` reste strictement en lecture seule.
+Au 2026-12-09, ces fonctions étaient uniquement dans la branche PR #7. PR #7 a depuis été fusionnée le 2026-12-10 ; la CI main #44 est verte et le déploiement de fusion a été historiquement vérifié. L'acceptation du QR imprimé et des parcours Clover réels reste requise sur un marchand LIVE autorisé. Voir § 10. Le marchand dormant protégé reste strictement en lecture seule.
 
 
 ## 10. Reprise de finalisation — état vérifié au 2026-12-13
