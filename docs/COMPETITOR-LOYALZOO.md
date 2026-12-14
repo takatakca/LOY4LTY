@@ -1,70 +1,69 @@
-# Direct competitor review — Loyalzoo (Clover)
+# Analyse du concurrent direct — Loyalzoo Digital Loyalty (Clover)
 
-**Reviewed:** 2026-12-06  
-**Scope:** one direct competitor for Clover merchant loyalty. Public product and help-centre pages only; no account access, trial, subscription or provider contact.
+**Revue publique :** 2026-12-13  
+**Périmètre :** pages publiques Loyalzoo, Clover App Market et centre d'aide. Aucun compte, essai, abonnement, contact fournisseur ou achat utilisé.
 
-## Competitor
+## Concurrent retenu
 
-**Loyalzoo Digital Loyalty / Clover** — https://loyalzoo.com/ and Clover App Market listing: https://www.clover.com/appmarket/apps/7D9QZZXRJX7GE
+**Loyalzoo Digital Loyalty** — intégration Clover POS.  
+Fiche App Market consultée : https://www.clover.com/appmarket/apps/2VKM3WHYNBTYJ
 
-Loyalzoo is a direct competitor because it offers points-based and stamp-card loyalty integrated with Clover POS.
+Le résultat public App Market consulté affiche une note de **4,71/5 sur 145 avis** et le plan Grow à **77 $/mois**. La page de tarification Loyalzoo affiche également Grow à **77 $/mois** et Smart à **167 $/mois**, avec essai de 7 jours. Le symbole monétaire est celui de la page consultée : ne pas supposer qu'il s'agit de CAD ni transposer ces prix à la tarification canadienne Clover sans vérifier le portail régional.
 
-## Capabilities verified from Loyalzoo's public pages
+Sources :
+- https://www.clover.com/appmarket/apps/2VKM3WHYNBTYJ
+- https://loyalzoo.com/integrations/clover/
+- https://loyalzoo.com/pricing/
+- https://help.loyalzoo.com/en/articles/9083846-sign-up-customers-using-receipts-clover-godaddy-poynt-and-mx-pos
+- https://help.loyalzoo.com/en/articles/5311903-automatic-loyalty-points-on-clover
+- https://help.loyalzoo.com/en/articles/17297185-loyalzoo-plan-comparison
 
-1. **Points and stamp cards:** custom points or stamps, reward rules based on visits, spend or selected items, and tiered rewards.
-2. **Smart Groups:** customer groups based on purchase behaviour or milestones.
-3. **Automated and manual marketing:** promotions and points updates through SMS, email and push notifications.
-4. **Receipt QR enrollment:** QR codes on Clover receipts let customers register or earn points after purchase.
-5. **Customer-facing check-in:** customers can add themselves at a customer-facing check-in screen; Loyalzoo also documents phone/email receipt association and several Clover register flows.
-6. **Multi-location and reporting:** customer recognition across locations, merchant dashboards and weekly reporting.
+## Capacités publiques vérifiées
 
-### Primary sources
+1. **Points et cartes à tampons :** règles personnalisables sur les achats/visites, récompenses par paliers.
+2. **Intégration Clover au comptoir :** bouton Loyalzoo dans les flux Register/Sales/Orders ; le client peut être associé à la commande par sélection au comptoir, check-in client, saisie téléphone/courriel pour le reçu ou reconnaissance d'une carte de paiement déjà utilisée.
+3. **Inscription par QR sur reçu :** QR imprimé sur le reçu Clover pour inscription ou attribution de points post-achat ; réglage activable/désactivable.
+4. **Groupes intelligents et campagnes ciblées :** segments par comportement/étapes, promotions ciblées, messages automatiques ou manuels par SMS, courriel et push.
+5. **Wallet et import :** cartes Apple Wallet et Google Wallet personnalisées, PWA client et import de clients existants.
+6. **Multi-sites et rapports :** reconnaissance de clients entre succursales, tableaux de bord et rapports.
 
-- Loyalzoo product overview: https://loyalzoo.com/
-- Clover App Market listing: https://www.clover.com/appmarket/apps/7D9QZZXRJX7GE
-- Automatic points on Clover: https://help.loyalzoo.com/en/articles/5311903-automatic-loyalty-points-on-clover
-- QR enrollment from receipts: https://help.loyalzoo.com/en/articles/9083846-sign-up-customers-using-receipts-clover-godaddy-poynt-and-mx-pos
-- Smart Groups and product capabilities: https://loyalzoo.com/
+Le Clover App Market décrit également des récompenses spécifiques aux groupes et des fonctions de marketing ciblé. Les détails peuvent varier selon le plan et le marché.
 
-## LOY4LTY comparison
+## Comparaison avec LOY4LTY — état réel, sans confondre code et acceptation LIVE
 
-| Capability | LOY4LTY verified state | Competitive assessment |
+| Capacité | LOY4LTY au 2026-12-13 | Écart face à Loyalzoo |
 |---|---|---|
-| Phone-first customer identity | Built; E.164 phone ledger per merchant | LOY4LTY differentiator |
-| Points on confirmed Clover payments | Built in code; production webhook auth is currently missing | Not live-certified |
-| Order discount redemption | Built in code; requires authorized merchant acceptance | Not live-certified |
-| Refund reversal | Added in this finalization branch; not yet merged/deployed | Parity work in progress |
-| Smart Groups | Added in this finalization branch: new, active, at-risk, dormant, top 10% lifetime points | Parity work in progress |
-| Tiered rewards | Configurable by lifetime points in PR #7; benefit application is merchant-defined and not automatically discounted | Partial parity |
-| Stamp cards | One stamp per confirmed payment, idempotent; full refund/void reverses stamp and completed-card bonus; rules lock after first stamp | Partial parity |
-| Receipt QR self-enrollment | Revocable token, locally generated SVG, public phone enrollment with program consent; manual receipt insertion only, no automatic Clover receipt-template integration | Partial parity |
-| Customer-facing self-check-in | Not implemented as a customer UI | Gap |
-| SMS/email/push campaigns | Not implemented; email policy is SMTP only and no external send is authorized | Gap; do not enable without consent, owner authorization and provider setup |
-| Multi-location shared balance | Current ledger is scoped per Clover merchant | Cross-location aggregation needs an explicit trusted merchant-group design |
-| Analytics dashboard | Member/points totals and recent ledger exist | Partial parity |
+| Identité client téléphone E.164 | Registre par téléphone dans le code fusionné | Différenciateur potentiel ; parcours de capture au paiement encore à valider |
+| Attribution de points | Webhooks Clover et écriture idempotente dans le code | Pas de preuve fraîche de réception webhook authentifiée ; `CLOVER_WEBHOOK_AUTH` manquant dans la dernière preuve |
+| Remboursements/voids | Réconciliation partielle/complète, plafonnement et idempotence fusionnés via PR #7 | Parité de code ; acceptation sur transactions LIVE autorisées requise |
+| Échange sur commande | Fonction du code de base | Acceptation réelle sur marchand autorisé non documentée |
+| Groupes intelligents VIP | Nouveaux, actifs, à risque, inactifs, top 10 % ; lecture seule | Fonction présente dans main ; campagne ciblée non intégrée |
+| Paliers client | Configurables selon points gagnés à vie | Palier descriptif ; avantage/remise automatique non implémenté |
+| Cartes à tampons | Tampon idempotent par paiement ; bonus à complétion ; retrait sur remboursement intégral/void | Fonction dans main ; cycle de vie/archivage de campagne avancé absent |
+| Inscription QR | Jeton révocable, hash stocké, formulaire téléphone + consentement au programme, SVG local | Pas d'injection automatique au reçu Clover ni de preuve d'impression sur appareil |
+| Check-in client autonome | Pas d'écran client autonome vérifié | Écart |
+| Wallet Apple/Google | Non implémenté | Écart |
+| Import de clients | Non implémenté | Écart |
+| Campagnes email/SMS/push | Non implémentées | Écart ; aucun envoi autorisé dans cette reprise |
+| Multi-sites | Registre scindé par marchand ; aucun regroupement multi-sites vérifié | Écart de parité ; nécessite cartographie de propriété explicite |
+| Analyse/rapports | Totaux membres/points et registre | Parité partielle |
 
-## Feature added from this review
+## État de livraison LOY4LTY
 
-**Smart Groups (VIP)** are implemented in the finalization branch:
+- PR #7 fusionnée le 2026-12-10 ; main `da617241399cf0c703255742df10181e4a1f877e`.
+- CI GitHub Actions run #44 SUCCESS : Node 22, typecheck, tests et build.
+- Déploiement Coolify historiquement confirmé le 2026-12-10 à ~02:06 HNE : HTTP 200, PostgreSQL OK, SHA de fusion servi.
+- La même preuve LIVE indiquait `CLOVER_WEBHOOK_AUTH` manquant, `verification: null` et bridge Food Hub `off`.
+- Contrôle du 2026-12-13 non concluant : DNS/réseau du vérificateur n'a pas permis d'obtenir une réponse HTTP. Aucune affirmation de disponibilité ou de panne actuelle.
 
-- New members: joined within 30 days
-- Active: activity within 30 days, excluding new members
-- At risk: no activity for 31–90 days
-- Dormant: no activity for more than 90 days
-- Top members: top 10% by lifetime points earned
+## Recommandation produit
 
-The view is read-only, merchant-scoped, and sends no messages. It does not depend on Resend, Twilio, or another external provider. Lists are capped at 20 members per segment; the dashboard warns when the underlying merchant record scan reaches its 10,000-record cap.
+1. Fermer d'abord les gates de confiance et de production : webhook vérifié, configuration Coolify, marchand Clover autorisé et scénarios paiement/remboursement/void/échange acceptés.
+2. Livrer ensuite l'intégration QR au reçu sur un modèle Clover réellement pris en charge et une capture téléphone dans le parcours de paiement.
+3. Construire le portefeuille client (Wallet) et l'import avec consentement et exportabilité claire.
+4. Ajouter les campagnes seulement avec preuve de consentement, désabonnement, limites d'envoi, règles CASL/Loi 25 et approbation propriétaire.
+5. Concevoir le multi-sites avec une association explicite des marchands appartenant au même exploitant ; ne jamais fusionner des registres de marchands sans cette preuve.
 
-## Not implemented yet (deliberate release gates)
+**Positionnement conseillé :** LOY4LTY peut se distinguer par l'identité téléphone et la comptabilité points/remboursements idempotente, intégrées à l'écosystème TAKATAK. Il ne faut toutefois pas annoncer une parité fonctionnelle ou LIVE avec Loyalzoo avant l'acceptation Clover réelle et la fermeture des écarts ci-dessus.
 
-- **Automatic QR printing on Clover receipts:** the local SVG and secure public enrollment page exist in PR #7, but the QR is not injected into Clover's receipt template or print flow. The merchant must add it through a supported Clover receipt mechanism; validate on a real supported device before claiming automatic receipt parity.
-- **Marketing automation:** requires merchant-approved content, opt-in/consent records, unsubscribe handling, rate limits and a configured SMTP-only email path. No campaign sends are made by this work.
-- **Advanced tier benefits and reward expiry:** the current tier is descriptive and based on lifetime points; automatic discount benefits, expiry, redemption catalog and tier-specific offers remain to be implemented.
-- **Stamp-card campaign lifecycle:** current settings lock after first stamp; archive/reset/new campaign management and campaign expiry remain gaps.
-- **Cross-location programs:** must not merge unrelated Clover merchants. Requires an explicit merchant-group ownership map and owner authorization.
-
-## Decision
-
-LOY4LTY should compete on **phone-first identity, reliable payment/refund accounting, clear customer groups and a Québec-French-first merchant experience**. Smart Groups is the first competitor-derived addition shipped in code. Receipt QR enrollment and automated marketing remain roadmap gaps, not claims of current functionality.
-
-— Taktak · 2026-12-06
+— GPT-6 Chat, 2026-12-13
