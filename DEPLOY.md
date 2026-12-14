@@ -192,3 +192,33 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 ### 9.4 État de livraison
 
 Ces fonctions sont du code de la branche PR #7 seulement. Pas de merge, pas de déploiement, pas de configuration Coolify ni de transaction Clover LIVE dans ce lot. Les essais unitaires et la CI doivent être verts sur le dernier SHA avant la relève ; le QR imprimé et les parcours Clover réels restent à accepter par le propriétaire sur un marchand LIVE autorisé. Le marchand `RNVTBYMCKXEJ1` reste strictement en lecture seule.
+
+
+## 10. Reprise de finalisation — état vérifié au 2026-12-13
+
+Cette section prévaut sur les instantanés historiques des sections précédentes.
+
+### Code et CI
+- PR #7 est **fusionnée** le 2026-12-10 ; commit de fusion/main : `da617241399cf0c703255742df10181e4a1f877e`.
+- GitHub Actions run #44 (ID `48487669425`) sur ce SHA : SUCCESS. Étapes vérifiées : Node.js 22, installation des dépendances verrouillées, Typecheck, Unit regressions, Production build.
+- Aucune PR ouverte supplémentaire ; issue #5 reste ouverte comme registre des gates de release.
+
+### Déploiement — dernière preuve positive, pas une preuve du 2026-12-13
+- Note Drive et commentaire GitHub du 2026-12-10 ~02:06 HNE : déploiements Coolify auto `fel946db` et manuel `thfjjmm` terminés ; page publique HTTP 200 ; `/api/health` = `ok: true`, `storageMode: postgres`, `storage: ok`, commit servi `da617241399cf0c703255742df10181e4a1f877e`, Next.js 16.4.6.
+- À ce moment : `missing: ["CLOVER_WEBHOOK_AUTH"]`, Food Hub `suite: off`, endpoint webhook `verification: null`.
+- Recontrôle du 2026-12-13 vers 20:07 HNE : aucun code HTTP obtenu. DNS local : `curl (6) Could not resolve host`; tentative sur l'IP historique vps1 `31.220.96.134` : `curl (7) Could not connect to server`. Le lecteur web et le navigateur connecté n'ont pas pu fournir la page. Ces erreurs de chemin d'accès ne prouvent pas une panne de l'application ; l'état LIVE actuel demeure **non revalidé**.
+
+### Gates non levés — aucune valeur inventée ou opération sensible
+1. **Webhook Clover :** Matt doit compléter le flux de vérification dans Developer Dashboard pour l'app `WX0Y6313JX1TY`, puis poser le code d'auth généré par Clover dans Coolify sous `CLOVER_WEBHOOK_AUTH`. Ne pas régénérer, révéler ou copier ce secret dans GitHub/Drive/chat.
+2. **Marchand de production :** obtenir/consigner l'autorisation explicite pour un marchand LIVE non protégé (historique de configuration : `YJ4W5OYPJQSQ1`) et tester OAuth, webhooks, paiement, remboursement partiel/complet, void, échange, idempotence et persistance après redémarrage. Ne jamais écrire sur `RNVTBYMCKXEJ1`.
+3. **Clover App Market :** l'état actuel de `WX0Y6313JX1TY` n'a pas été vérifié au portail ; dernier état historique disponible : PENDING / UNDER REVIEW au 2026-11-13. Pas de réponse au réviseur, modification de fiche ni resoumission sans approbation spécifique de Matt.
+4. **Loi 25 :** confirmer la raison sociale exacte et faire approuver les textes FR/EN avant publication.
+5. **Parcours appareil :** tester la saisie du téléphone au paiement sur un appareil Clover/T4CTILE réellement pris en charge. Le QR est généré et révocable, mais l'injection automatique au reçu/impression Clover n'est pas implémentée ni certifiée.
+6. **Suite TAKATAK :** bridge Food Hub désactivé (`suite: off`) ; nécessite URL/secret dédiés et table d'association autorisée sur les deux serveurs. Aucun secret ne doit être inventé ou exposé.
+7. **Kit partagé :** sélecteur FR/EN/ES et bulle d'aide relèvent du kit identique des neuf dépôts ; aucune modification isolée dans LOY4LTY.
+
+### Concurrent
+La comparaison actualisée avec Loyalzoo est dans `docs/COMPETITOR-LOYALZOO.md` (relevé public 2026-12-13). Les fonctions présentes dans le code ne doivent pas être présentées comme acceptées en production avant les tests Clover réels.
+
+### Contraintes appliquées pendant cette reprise
+Aucun courriel, achat, paiement, envoi fournisseur, secret, changement Coolify, redémarrage, déconnexion, transaction, fusion ou déploiement n'a été effectué. Écritures limitées aux notes de suivi demandées. — GPT-6 Chat, 2026-12-13
