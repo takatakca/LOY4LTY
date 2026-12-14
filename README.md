@@ -13,7 +13,7 @@
 - PR #9 (correctif de nettoyage du verrou par membre) reste ouverte, non fusionnée ; HEAD ac6db9444bdeba3f010e495ec107f8e3f9516c24 ; CI run #52 SUCCESS sur ce HEAD. Étapes : Node 22, npm ci, typecheck, unit regressions et production build.
 - Nouvelle vérification du domaine depuis le runtime : DNS non résolu (getent exit 2, curl exit 6), aucun statut HTTP. Le navigateur Web ne peut pas ouvrir l'accueil ni /api/health. Cela ne prouve pas une panne du serveur ; LIVE actuel non revalidé.
 - Dernière preuve positive toujours historique au 2026-12-10 ~02:06 HNE : HTTP 200, PostgreSQL OK, SHA da617241 ; CLOVER_WEBHOOK_AUTH manquant, webhook verification null, Food Hub suite off.
-- Le comparatif Loyalzoo a été actualisé à partir des pages publiques : Grow 77 $/mois, Smart 167 $/mois, devise non confirmée ; note 4,65 affichée sur la page Clover Loyalzoo, sans nombre d'avis visible. Voir docs/COMPETITOR-LOYALZOO.md.
+- Le comparatif Loyalzoo a été actualisé à partir des sources publiques : Clover App Market Digital Loyalty affiche 4,71/5 sur 145 avis, version gratuite et Grow 77 $/mois ; le site standard affiche Grow 77 $, Smart 167 $, Multi sur devis, mais Loyalzoo renvoie les clients Clover vers le prix App Market. Devise CAD non confirmée ; la page d'intégration Loyalzoo affiche séparément 4,65. Voir docs/COMPETITOR-LOYALZOO.md.
 - Matt seul fusionne PR #8 et PR #9. Les gates Clover/Coolify/marchand/Loi 25/appareil restent ouverts. (prioritaire sur les snapshots historiques ci-dessous)
 
 - **Git :** PR #7 fusionnée le 2026-12-10 dans `main`, commit `da617241399cf0c703255742df10181e4a1f877e`.
