@@ -255,7 +255,7 @@ Aucun courriel, achat, paiement, envoi fournisseur, secret, changement Coolify, 
 7. Kit partagé FR/EN/ES + bulle d'aide : livraison coordonnée dans les neuf dépôts, jamais isolément.
 
 ### Concurrent
-Voir docs/COMPETITOR-LOYALZOO.md, relecture publique 2026-12-13 21:59 HNE. Grow 77 $/mois, Smart 167 $/mois, Multi sur devis ; devise canadienne non confirmée. La page d'intégration Clover affiche 4,65 sans nombre d'avis visible. Capacités publiques confirmées : inscription Register/Sales, points et échanges automatiques, reconnaissance par carte de paiement, synchronisation des contacts Clover, partage multi-sites. Wallet, import, PWA, segmentation et campagnes varient selon le plan.
+Voir docs/COMPETITOR-LOYALZOO.md. La fiche Clover App Market Digital Loyalty affiche 4,71/5 sur 145 avis, version gratuite et Grow à 77 $/mois ; le site standard affiche Grow 77 $, Smart 167 $, Multi sur devis, mais le centre d'aide renvoie les clients Clover vers le prix App Market. Devise CAD non confirmée ; la page d'intégration Loyalzoo affiche séparément 4,65. La fiche App Market annonce QR reçu, check-in, import clients/points, Wallet et appareils Station Duo. Aucun prix ou appareil ne doit être transposé sans validation du portail régional.
 
 ### Contraintes
 Aucun email, achat, paiement, envoi fournisseur, secret, changement DNS/Coolify, redémarrage, déconnexion, transaction, reset, fusion ou déploiement. Aucun write sur le marchand protégé.
