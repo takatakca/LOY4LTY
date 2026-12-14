@@ -10,22 +10,23 @@
 Sources publiques vérifiées :
 - [Intégration Clover de Loyalzoo](https://loyalzoo.com/integrations/clover/)
 - [Tarification Loyalzoo](https://loyalzoo.com/pricing/)
-- [Fiche Clover App Market](https://www.clover.com/appmarket/apps/2VKM3WHYNBTYJ) — la page ne fournissait pas de texte lisible lors du dernier contrôle ; aucune donnée actuelle de fiche ou de statut n'est inférée.
+- [Fiche Clover App Market — Digital Loyalty](https://www.clover.com/appmarket/apps/2VKM3WHYNBTYJ) — le résultat public affiche la note, le prix Grow, la version gratuite, les appareils et les fonctions ; l'ouverture directe du tableau de bord ne fournit pas de texte lisible.
 - [Inscription par reçu Clover](https://help.loyalzoo.com/en/articles/9083846-sign-up-customers-using-receipts-clover-godaddy-poynt-and-mx-pos)
 - [Points automatiques sur Clover](https://help.loyalzoo.com/en/articles/5311903-automatic-loyalty-points-on-clover)
 - [Comparaison des plans](https://help.loyalzoo.com/en/articles/17297185-loyalzoo-plan-comparison)
+- [Tarification et démarrage — centre d'aide Loyalzoo (2026-11-04)](https://help.loyalzoo.com/en/articles/7136333-pricing-how-to-get-started)
 
 ## Prix et signal public
 
-La page de tarification consultée affiche :
+La fiche **Digital Loyalty** du Clover App Market (ID 2VKM3WHYNBTYJ), dont le résultat public a été relu le 2026-12-13, affiche :
+- **Note : 4,71/5 sur 145 avis**
+- **Free Version Available**
 - **Grow : 77 $/mois**
-- **Smart : 167 $/mois**
-- **Multi : prix sur devis**
-- Essai gratuit annoncé de 7 jours.
+- Modèle Pay-per-Action affiché ; le détail exact des frais doit être vérifié dans le portail avant comparaison.
 
-Le symbole « $ » est affiché sans devise ni confirmation de marché canadien. Ne pas présenter ces montants comme CAD, ni les comparer à une tarification Clover Canada sans vérification régionale.
+La page de tarification standard de Loyalzoo affiche également Grow à **77 $/mois**, Smart à **167 $/mois**, Multi sur devis et un essai de 7 jours. Toutefois, le centre d'aide Loyalzoo (article du 2026-11-04) indique explicitement aux clients Clover de consulter le Clover App Market pour leur tarification. Le prix Smart du site standard ne doit donc pas être attribué à l'intégration Clover sans preuve.
 
-La page d'intégration Clover de Loyalzoo affiche une note de **4,65**. Le nombre d'avis n'est pas visible dans le contenu consulté. L'ancienne valeur 4,71/145 avis n'est pas reconfirmée et ne doit pas être reprise comme valeur actuelle.
+Le symbole « $ » est affiché sans devise canadienne explicite ; ne pas présenter les montants comme CAD. La page d'intégration Clover de Loyalzoo affiche séparément une note de **4,65**, différente de la note de la fiche App Market (4,71/145). Pour le produit Clover, retenir la fiche App Market comme source de rating et signaler l'écart entre les deux pages.
 
 ## Capacités publiques vérifiées
 
@@ -38,6 +39,7 @@ La page d'intégration Clover de Loyalzoo affiche une note de **4,65**. Le nombr
 7. **Wallet et canaux client :** la comparaison des plans présente les cartes Apple Wallet/Google Wallet, une PWA de marque, l'import de clients, les notifications et promotions selon le plan.
 8. **Segmentation :** groupes clients avancés, étiquettes, campagnes et récompenses ciblées ; les fonctionnalités varient selon le plan.
 9. **Abonnements :** offres de membership et paiements récurrents présentés dans l'offre.
+10. **Import et matériel :** la fiche App Market indique l'import de clients et de points depuis plusieurs programmes tiers ; elle liste Station Duo et Station Duo (2nd Generation) parmi les appareils pris en charge.
 
 La page Clover confirme explicitement l'inscription Register/Sales, l'attribution et l'échange automatiques, la reconnaissance par carte de paiement, la synchronisation des contacts Clover et le partage de points multi-sites. Les fonctions de plan proviennent de la page de prix et de sa grille de comparaison ; ne pas les attribuer indistinctement à chaque plan.
 
