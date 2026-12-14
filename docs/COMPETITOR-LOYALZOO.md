@@ -64,7 +64,7 @@ La page Clover confirme explicitement l'inscription Register/Sales, l'attributio
 
 - main : da617241399cf0c703255742df10181e4a1f877e ; PR #7 fusionnée.
 - CI de main : run #44 SUCCESS.
-- PR #8 (documentation et comparatif) : ouverte, non fusionnée, HEAD 922311963f157545db45a2cfa20c92c408210e4a, run #49 SUCCESS.
+- PR #8 (documentation et comparatif) : ouverte, non fusionnée ; le lot documentaire actualisé passe CI via run #55 (ID 49203422043) SUCCESS sur le commit 117629313566903069ffebd46b25b43f68271e45. Ce contrôle ne prouve aucun déploiement.
 - PR #9 (nettoyage du verrou par membre) : ouverte, non fusionnée, HEAD ac6db9444bdeba3f010e495ec107f8e3f9516c24, run #52 SUCCESS. Ce correctif de gestion de promesse/verrou n'est pas dans main tant que Matt ne fusionne pas.
 - Dernière preuve LIVE positive historique : 2026-12-10 ~02:06 HNE, HTTP 200, PostgreSQL OK, SHA de fusion servi. Cette même preuve indiquait CLOVER_WEBHOOK_AUTH manquant, verification: null et le bridge Food Hub désactivé.
 - Recontrôle 2026-12-13 ~21:59 HNE : le runtime ne résout pas loy4lty.on2go.ca (DNS getent exit 2, curl exit 6) ; aucun statut HTTP. Le lecteur Web n'a pas pu ouvrir l'accueil ni l'API. Cela ne prouve pas une panne du serveur et ne certifie pas son état actuel.
