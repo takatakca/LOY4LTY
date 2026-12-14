@@ -133,7 +133,7 @@ La page publique `/` répond HTTP 200. Cette vérification ne prouve ni une inst
 Aucun de ces gestes n'a été exécuté par cette reprise.
 
 
-## 8. Reprise de finalisation — 2026-12-09 (PR #7)
+## 8. Reprise de finalisation — 2026-12-09 (instantané historique, remplacé par § 10)
 
 La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conservée. Les modifications de cette passe ajoutent :
 
@@ -143,7 +143,7 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 - Tests de régression associés et libellé distinct « Annulé / Voided » dans le registre d'activité.
 - Politique de confidentialité FR/EN : cookies strictement nécessaires uniquement, pas de traceurs non essentiels chargés par l'application, et Pierre Lévesque nommé responsable de la protection des renseignements personnels. Les textes restent des brouillons, pas une approbation juridique.
 
-**Preuve de code ≠ preuve LIVE.** Ces changements ne sont pas fusionnés ni déployés par cette passe. Les étapes de production ci-dessous restent obligatoires.
+**Instantané au 2026-12-09 :** à cette date, ces changements n'étaient pas encore fusionnés/déployés. Ils ont depuis été fusionnés via PR #7 le 2026-12-10 ; voir la section 10 pour le dernier état et les gates encore ouverts.
 
 ### 8.1 Garde-fous partagés
 
@@ -164,7 +164,7 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 
 
 
-## 9. Lot parité Loyalzoo — QR, paliers et cartes à tampons (branche PR #7)
+## 9. Lot parité Loyalzoo — QR, paliers et cartes à tampons (instantané du 2026-12-09)
 
 ### 9.1 Inscription par QR
 
@@ -191,4 +191,71 @@ La branche existante `taktak/loy4lty-refund-reconciliation-20261206` est conserv
 
 ### 9.4 État de livraison
 
-Ces fonctions sont du code de la branche PR #7 seulement. Pas de merge, pas de déploiement, pas de configuration Coolify ni de transaction Clover LIVE dans ce lot. Les essais unitaires et la CI doivent être verts sur le dernier SHA avant la relève ; le QR imprimé et les parcours Clover réels restent à accepter par le propriétaire sur un marchand LIVE autorisé. Le marchand `RNVTBYMCKXEJ1` reste strictement en lecture seule.
+Au 2026-12-09, ces fonctions étaient uniquement dans la branche PR #7. PR #7 a depuis été fusionnée le 2026-12-10 ; la CI main #44 est verte et le déploiement de fusion a été historiquement vérifié. L'acceptation du QR imprimé et des parcours Clover réels reste requise sur un marchand LIVE autorisé. Voir § 10. Le marchand dormant protégé reste strictement en lecture seule.
+
+
+## 10. Reprise de finalisation — état vérifié au 2026-12-13
+
+Cette section prévaut sur les instantanés historiques des sections précédentes.
+
+### Code et CI
+- PR #7 est **fusionnée** le 2026-12-10 ; commit de fusion/main : `da617241399cf0c703255742df10181e4a1f877e`.
+- GitHub Actions run #44 (ID `48487669425`) sur ce SHA : SUCCESS. Étapes vérifiées : Node.js 22, installation des dépendances verrouillées, Typecheck, Unit regressions, Production build.
+- PR #8 (documentation/comparatif) et PR #9 (correctif du verrou par membre) sont ouvertes et non fusionnées ; issue #5 reste le registre des gates de release. CI PR #8 run #49 et PR #9 run #52 sont SUCCESS sur leurs HEAD respectifs ; aucune de ces PR n'est déployée par cette preuve.
+
+### Déploiement — dernière preuve positive, pas une preuve du 2026-12-13
+- Note Drive et commentaire GitHub du 2026-12-10 ~02:06 HNE : déploiements Coolify auto `fel946db` et manuel `thfjjmm` terminés ; page publique HTTP 200 ; `/api/health` = `ok: true`, `storageMode: postgres`, `storage: ok`, commit servi `da617241399cf0c703255742df10181e4a1f877e`, Next.js 16.4.6.
+- À ce moment : `missing: ["CLOVER_WEBHOOK_AUTH"]`, Food Hub `suite: off`, endpoint webhook `verification: null`.
+- Recontrôle du 2026-12-13 vers 20:07 HNE : aucun code HTTP obtenu. DNS local : `curl (6) Could not resolve host`; tentative sur l'IP historique vps1 `31.220.96.134` : `curl (7) Could not connect to server`. Le lecteur web et le navigateur connecté n'ont pas pu fournir la page. Ces erreurs de chemin d'accès ne prouvent pas une panne de l'application ; l'état LIVE actuel demeure **non revalidé**.
+
+### Gates non levés — aucune valeur inventée ou opération sensible
+1. **Webhook Clover :** Matt doit compléter le flux de vérification dans Developer Dashboard pour l'app `WX0Y6313JX1TY`, puis poser le code d'auth généré par Clover dans Coolify sous `CLOVER_WEBHOOK_AUTH`. Ne pas régénérer, révéler ou copier ce secret dans GitHub/Drive/chat.
+2. **Marchand de production :** obtenir/consigner l'autorisation explicite pour un marchand LIVE non protégé (historique de configuration : `YJ4W5OYPJQSQ1`) et tester OAuth, webhooks, paiement, remboursement partiel/complet, void, échange, idempotence et persistance après redémarrage. Ne jamais écrire sur `RNVTBYMCKXEJ1`.
+3. **Clover App Market :** l'état actuel de `WX0Y6313JX1TY` n'a pas été vérifié au portail ; dernier état historique disponible : PENDING / UNDER REVIEW au 2026-11-13. Pas de réponse au réviseur, modification de fiche ni resoumission sans approbation spécifique de Matt.
+4. **Loi 25 :** confirmer la raison sociale exacte et faire approuver les textes FR/EN avant publication.
+5. **Parcours appareil :** tester la saisie du téléphone au paiement sur un appareil Clover/T4CTILE réellement pris en charge. Le QR est généré et révocable, mais l'injection automatique au reçu/impression Clover n'est pas implémentée ni certifiée.
+6. **Suite TAKATAK :** bridge Food Hub désactivé (`suite: off`) ; nécessite URL/secret dédiés et table d'association autorisée sur les deux serveurs. Aucun secret ne doit être inventé ou exposé.
+7. **Kit partagé :** sélecteur FR/EN/ES et bulle d'aide relèvent du kit identique des neuf dépôts ; aucune modification isolée dans LOY4LTY.
+
+### Voie QR et téléphone — documentation Clover vérifiée
+
+- Smart Receipts : dans Clover Developer Dashboard → App Settings → Receipt Customizations, Smart Receipt Text et Smart Receipt URL peuvent afficher un QR sur les reçus papier et une iframe sur les reçus Web. Clover ajoute m (merchant), o (order), p (payment), c (receipt context) ; la propagation peut prendre jusqu'à 10 h. Référence : https://docs.clover.com/dev/docs/smart-receipts.
+- Téléphone : l'endpoint /v1/device/read-input avec format PHONE collecte le numéro ; /v1/device/read-confirmation sert à obtenir un oui/non distinct pour le consentement. Le POS doit être connecté et le terminal idle. Références : https://docs.clover.com/dev/docs/getting-customer-input et https://docs.clover.com/dev/docs/getting-customer-confirmation.
+- Sécurité obligatoire : les paramètres m/o/p/c reçus dans l'URL sont non authentifiés. Vérifier côté serveur l'installation/activité du marchand, l'association commande/paiement au marchand, l'état payé auprès de Clover, le jeton révocable, le consentement et l'idempotence. Un scan QR seul ne crédite jamais de points.
+- Avant toute activation : Matt confirme la compatibilité de la région/appareil, approuve les réglages du Developer Dashboard et autorise les essais. Vérifier reçu papier + iframe, mauvais marchand, paiement absent, rejeu, QR révoqué, refus de consentement et langue FR/EN. La documentation ne prouve pas la compatibilité du terminal/T4CTILE actuel.
+
+### Concurrent
+La comparaison actualisée avec Loyalzoo est dans `docs/COMPETITOR-LOYALZOO.md` (relevé public 2026-12-13). Les fonctions présentes dans le code ne doivent pas être présentées comme acceptées en production avant les tests Clover réels.
+
+### Contraintes appliquées pendant cette reprise
+Aucun courriel, achat, paiement, envoi fournisseur, secret, changement Coolify, redémarrage, déconnexion, transaction, fusion ou déploiement n'a été effectué. Écritures limitées aux notes de suivi demandées. — GPT-6 Chat, 2026-12-13
+
+
+## 11. Recontrôle de reprise — 2026-12-13 21:59 HNE
+
+### GitHub
+- main reste da617241399cf0c703255742df10181e4a1f877e ; PR #7 fusionnée.
+- PR #8 documentation/comparatif : OPEN / MERGEABLE / NOT MERGED ; le lot documentaire actualisé passe run #55 (49203422043) SUCCESS sur 117629313566903069ffebd46b25b43f68271e45. Aucun déploiement n'en découle.
+- PR #9 correctif du verrou membre : OPEN / MERGEABLE / NOT MERGED ; HEAD ac6db9444bdeba3f010e495ec107f8e3f9516c24 ; nouveau run #52 SUCCESS sur ce HEAD. Node 22, npm ci, Typecheck, Unit regressions et Production build SUCCESS. Le dernier commit ac6db944 ne modifie que WORKLOG.md ; le code et les tests sont ceux déjà contrôlés par le run #52.
+- La branche PR #8 contient l'actualisation de l'analyse Loyalzoo et le présent état documentaire. Ne pas fusionner ; Matt seul fusionne main.
+
+### Site public
+- Runtime : getent DNS exit 2 ; curl GET https://loy4lty.on2go.ca/api/health exit 6, aucun HTTP.
+- Lecteur Web : accueil et API inaccessibles.
+- Conclusion : résolution DNS indisponible depuis cet environnement ; ni panne serveur certaine ni état LIVE sain démontré. Dernière preuve positive historique du 2026-12-10 ~02:06 HNE : HTTP 200, PostgreSQL OK, SHA da617241, mais CLOVER_WEBHOOK_AUTH manquant, webhook verification null et Food Hub suite off.
+- Aucun accès Coolify ni Clover Developer Dashboard disponible ; aucun changement opérateur.
+
+### Gates encore ouverts
+1. Matt vérifie le webhook dans Clover Developer Dashboard et configure dans Coolify le CLOVER_WEBHOOK_AUTH généré par Clover ; aucun secret à copier, révéler ou régénérer.
+2. Matt autorise un marchand Clover LIVE non protégé et les opérations précises de recette ; OAuth, webhook authentifié, paiement/points, échange, remboursement partiel/complet, void, rejeu/idempotence, persistance et restauration isolée.
+3. Vérifier le statut App Market actuel de WX0Y6313JX1TY ; dernier statut documenté PENDING / UNDER REVIEW au 2026-11-13.
+4. Confirmer la raison sociale et approuver les textes Loi 25 FR/EN.
+5. Valider Smart Receipt QR et saisie téléphone/consentement sur un terminal Clover/T4CTILE réellement pris en charge ; le code QR local n'est pas une preuve d'impression automatique.
+6. Food Hub bridge off ; configurer les deux côtés et le mapping seulement si Matt le souhaite et l'autorise.
+7. Kit partagé FR/EN/ES + bulle d'aide : livraison coordonnée dans les neuf dépôts, jamais isolément.
+
+### Concurrent
+Voir docs/COMPETITOR-LOYALZOO.md. La fiche Clover App Market Digital Loyalty affiche 4,71/5 sur 145 avis, version gratuite et Grow à 77 $/mois ; le site standard affiche Grow 77 $, Smart 167 $, Multi sur devis, mais le centre d'aide renvoie les clients Clover vers le prix App Market. Devise CAD non confirmée ; la page d'intégration Loyalzoo affiche séparément 4,65. La fiche App Market annonce QR reçu, check-in, import clients/points, Wallet et appareils Station Duo. Aucun prix ou appareil ne doit être transposé sans validation du portail régional.
+
+### Contraintes
+Aucun email, achat, paiement, envoi fournisseur, secret, changement DNS/Coolify, redémarrage, déconnexion, transaction, reset, fusion ou déploiement. Aucun write sur le marchand protégé.

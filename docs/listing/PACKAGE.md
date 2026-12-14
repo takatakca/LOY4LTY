@@ -5,7 +5,7 @@
 **Application :** TAKATAK Fidélité
 **Développeur :** TAKATAK (TAKATAK Marketing, Montréal, Québec, Canada)
 **Contact soutien :** takatak.ca@gmail.com · +1 450-999-4999
-**État du package :** Brouillon local préparé le 2026-10-24 — rien n'est publié ni soumis.
+**État du contenu :** Brouillon de fiche préparé le 2026-10-24. L'application Clover a été soumise le 2026-11-10 ; le dernier statut documenté est PENDING / UNDER REVIEW au 2026-11-13. Le statut actuel du portail au 2026-12-13 n'est pas vérifié.
 **Documents liés :** `legal/politique-confidentialite.md`, `legal/privacy-policy.md`, `legal/conditions-utilisation.md`, `legal/terms.md`, `video-script.md`
 
 ---
@@ -148,3 +148,18 @@ Aucune autre permission n'est demandée. L'application n'a pas accès aux numér
 - Approuver les textes légaux avant publication (idéalement avec un avis juridique)
 - Choisir l'hébergement des pages publiques (politique, conditions, soutien)
 - Fournir l'accès au compte développeur Clover pour créer l'application et le marchand sandbox
+
+
+## État de soumission — reprise du 2026-12-13
+
+Le statut en tête de ce package décrit sa préparation initiale du 2026-10-24 ; il ne décrit pas l'état actuel du dossier Clover. Les notes de projet confirment que l'app `WX0Y6313JX1TY` a été soumise au Clover App Market le 2026-11-10 avec la vidéo fonctionnelle `E5v720EGbYQ`. Le dernier statut de portail documenté est **PENDING / UNDER REVIEW au 2026-11-13**. Le statut courant au 2026-12-13 n'a pas été vérifié, faute d'accès au Developer Dashboard.
+
+Conséquences :
+- Ne pas rejouer les cases de préparation pré-soumission ci-dessous comme si le dossier n'avait jamais été soumis.
+- Ne pas remplacer les icônes, captures, descriptions, URLs, prix ou plans d'une fiche déjà soumise sans vérifier son état au portail et obtenir l'approbation explicite de Matt.
+- Le statut des icônes/captures et des plans dans le portail n'est pas établi par ce package local ; les anciennes cases « à produire » / « proposition » sont un inventaire de préparation historique, pas une preuve du portail actuel.
+- Les prix Base/Premium/VIP demeurent une proposition documentaire tant que les plans et montants ne sont pas confirmés dans le portail régional.
+- Les textes légaux FR/EN restent des brouillons : raison sociale exacte de l'entité exploitante à confirmer et approbation propriétaire/juridique requise avant publication.
+- Les URLs placeholders ci-dessous ne doivent pas être utilisées pour conclure que les pages légales sont publiées. La production a des routes légales dans l'app ; leur disponibilité publique doit être revalidée en direct.
+
+Dernière vérification de ce package : 2026-12-13. Aucun changement n'a été effectué dans Clover Developer Dashboard et aucune réponse, modification ou resoumission n'a été envoyée.
