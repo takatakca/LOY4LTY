@@ -217,6 +217,13 @@ Cette section prévaut sur les instantanés historiques des sections précédent
 6. **Suite TAKATAK :** bridge Food Hub désactivé (`suite: off`) ; nécessite URL/secret dédiés et table d'association autorisée sur les deux serveurs. Aucun secret ne doit être inventé ou exposé.
 7. **Kit partagé :** sélecteur FR/EN/ES et bulle d'aide relèvent du kit identique des neuf dépôts ; aucune modification isolée dans LOY4LTY.
 
+### Voie QR et téléphone — documentation Clover vérifiée
+
+- Smart Receipts : dans Clover Developer Dashboard → App Settings → Receipt Customizations, Smart Receipt Text et Smart Receipt URL peuvent afficher un QR sur les reçus papier et une iframe sur les reçus Web. Clover ajoute m (merchant), o (order), p (payment), c (receipt context) ; la propagation peut prendre jusqu'à 10 h. Référence : https://docs.clover.com/dev/docs/smart-receipts.
+- Téléphone : l'endpoint /v1/device/read-input avec format PHONE collecte le numéro ; /v1/device/read-confirmation sert à obtenir un oui/non distinct pour le consentement. Le POS doit être connecté et le terminal idle. Références : https://docs.clover.com/dev/docs/getting-customer-input et https://docs.clover.com/dev/docs/getting-customer-confirmation.
+- Sécurité obligatoire : les paramètres m/o/p/c reçus dans l'URL sont non authentifiés. Vérifier côté serveur l'installation/activité du marchand, l'association commande/paiement au marchand, l'état payé auprès de Clover, le jeton révocable, le consentement et l'idempotence. Un scan QR seul ne crédite jamais de points.
+- Avant toute activation : Matt confirme la compatibilité de la région/appareil, approuve les réglages du Developer Dashboard et autorise les essais. Vérifier reçu papier + iframe, mauvais marchand, paiement absent, rejeu, QR révoqué, refus de consentement et langue FR/EN. La documentation ne prouve pas la compatibilité du terminal/T4CTILE actuel.
+
 ### Concurrent
 La comparaison actualisée avec Loyalzoo est dans `docs/COMPETITOR-LOYALZOO.md` (relevé public 2026-12-13). Les fonctions présentes dans le code ne doivent pas être présentées comme acceptées en production avant les tests Clover réels.
 
