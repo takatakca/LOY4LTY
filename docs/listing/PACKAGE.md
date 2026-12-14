@@ -5,7 +5,7 @@
 **Application :** TAKATAK Fidélité
 **Développeur :** TAKATAK (TAKATAK Marketing, Montréal, Québec, Canada)
 **Contact soutien :** takatak.ca@gmail.com · +1 450-999-4999
-**État du package :** Brouillon local préparé le 2026-10-24 — rien n'est publié ni soumis.
+**État du contenu :** Brouillon de fiche préparé le 2026-10-24. L'application Clover a été soumise le 2026-11-10 ; le dernier statut documenté est PENDING / UNDER REVIEW au 2026-11-13. Le statut actuel du portail au 2026-12-13 n'est pas vérifié.
 **Documents liés :** `legal/politique-confidentialite.md`, `legal/privacy-policy.md`, `legal/conditions-utilisation.md`, `legal/terms.md`, `video-script.md`
 
 ---
