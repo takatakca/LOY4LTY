@@ -9,7 +9,7 @@
 
 ### Actualisation GitHub et LIVE — 2026-12-13 21:59 HNE
 - PR #7 reste fusionnée ; main demeure da617241399cf0c703255742df10181e4a1f877e.
-- PR #8 (documentation/comparatif) reste ouverte, non fusionnée ; HEAD 922311963f157545db45a2cfa20c92c408210e4a ; CI run #49 SUCCESS.
+- PR #8 (documentation/comparatif) reste ouverte, non fusionnée ; le lot documentaire actualisé passe CI run #55 (49203422043) SUCCESS sur le commit 117629313566903069ffebd46b25b43f68271e45. Aucun déploiement n'en découle.
 - PR #9 (correctif de nettoyage du verrou par membre) reste ouverte, non fusionnée ; HEAD ac6db9444bdeba3f010e495ec107f8e3f9516c24 ; CI run #52 SUCCESS sur ce HEAD. Étapes : Node 22, npm ci, typecheck, unit regressions et production build.
 - Nouvelle vérification du domaine depuis le runtime : DNS non résolu (getent exit 2, curl exit 6), aucun statut HTTP. Le navigateur Web ne peut pas ouvrir l'accueil ni /api/health. Cela ne prouve pas une panne du serveur ; LIVE actuel non revalidé.
 - Dernière preuve positive toujours historique au 2026-12-10 ~02:06 HNE : HTTP 200, PostgreSQL OK, SHA da617241 ; CLOVER_WEBHOOK_AUTH manquant, webhook verification null, Food Hub suite off.
