@@ -228,7 +228,7 @@ Aucun courriel, achat, paiement, envoi fournisseur, secret, changement Coolify, 
 
 ### GitHub
 - main reste da617241399cf0c703255742df10181e4a1f877e ; PR #7 fusionnée.
-- PR #8 documentation/comparatif : OPEN / MERGEABLE / NOT MERGED ; HEAD historique vérifié 922311963f157545db45a2cfa20c92c408210e4a ; run #49 SUCCESS.
+- PR #8 documentation/comparatif : OPEN / MERGEABLE / NOT MERGED ; le lot documentaire actualisé passe run #55 (49203422043) SUCCESS sur 117629313566903069ffebd46b25b43f68271e45. Aucun déploiement n'en découle.
 - PR #9 correctif du verrou membre : OPEN / MERGEABLE / NOT MERGED ; HEAD ac6db9444bdeba3f010e495ec107f8e3f9516c24 ; nouveau run #52 SUCCESS sur ce HEAD. Node 22, npm ci, Typecheck, Unit regressions et Production build SUCCESS. Le dernier commit ac6db944 ne modifie que WORKLOG.md ; le code et les tests sont ceux déjà contrôlés par le run #52.
 - La branche PR #8 contient l'actualisation de l'analyse Loyalzoo et le présent état documentaire. Ne pas fusionner ; Matt seul fusionne main.
 
