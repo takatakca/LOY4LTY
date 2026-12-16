@@ -157,12 +157,23 @@ export async function recordProgramConsent(
 }
 
 const locks = new Map<string, Promise<unknown>>();
+/** Internal diagnostic for regression tests; this is not exposed through an app route. */
+export function __getMemberLockCountForTests(): number {
+  return locks.size;
+}
 /** One change at a time per member (two payments of the same customer arriving together). */
 async function withMember<T>(mid: string, phone: string, fn: () => Promise<T>): Promise<T> {
   const key = memberId(mid, phone);
   const prev = locks.get(key) ?? Promise.resolve();
   const run = prev.catch(() => undefined).then(fn);
-  locks.set(key, run.finally(() => { if (locks.get(key) === run) locks.delete(key); }));
+  // Track a promise that always resolves, so failed operations cannot cause an
+  // unhandled rejection. Only the newest queued operation may release the key.
+  let tracked: Promise<void>;
+  tracked = run.then(
+    () => { if (locks.get(key) === tracked) locks.delete(key); },
+    () => { if (locks.get(key) === tracked) locks.delete(key); },
+  );
+  locks.set(key, tracked);
   return run;
 }
 
