@@ -1,6 +1,6 @@
 // LOY4LTY: points from confirmed Clover payments (once), redeem as a Clover discount (once per order), rules.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { earnFromPayment, enroll, getMember, memberLoyaltyStatus, redeem, reconcileRefundsForPayment, saveSettings, stats } from '@/lib/domain/loyalty';
+import { __getMemberLockCountForTests, earnFromPayment, enroll, getMember, memberLoyaltyStatus, redeem, reconcileRefundsForPayment, saveSettings, stats } from '@/lib/domain/loyalty';
 import { createEnrollmentToken, enrollFromQr, NEW_MEMBERS_PER_IP_PER_HOUR, verifyEnrollmentToken } from '@/lib/domain/enrollment';
 import QRCode from 'qrcode-svg';
 import { hooks } from '@/lib/domain';
@@ -216,6 +216,13 @@ describe('QR enrollment, reward tiers and stamp cards', () => {
     const joined = await enrollFromQr(MID, token, '(514) 555-0101', 'Ana', true);
     expect(joined).toMatchObject({ ok: true, created: false, member: { points: 25, programConsentSource: 'receipt_qr' } });
     expect((await getMember(MID, '+15145550101'))).toMatchObject({ points: 25, lifetimePoints: 25, programConsentSource: 'receipt_qr' });
+  });
+
+  it('releases the per-member lock after recording QR program consent', async () => {
+    const token = await createEnrollmentToken(MID);
+    const joined = await enrollFromQr(MID, token, '5145550188', 'Test', true, '203.0.113.8');
+    expect(joined).toMatchObject({ ok: true, created: true });
+    expect(__getMemberLockCountForTests()).toBe(0);
   });
 
   it('limits how many new members one connection can create per hour', async () => {
